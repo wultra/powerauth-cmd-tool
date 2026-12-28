@@ -36,7 +36,7 @@ mkdir -p "$temp/input"
 cp "$input/wultra-authenticator.jar" "$temp/input"
 cp -R "$input/lib" "$temp/input"
 mkdir "$temp/input/licenses"
-cp ../LICENSE.txt packaging/runtime-libraries.tsv "$temp/input/licenses/"
+cp ../LICENSE.txt packaging/runtime-libraries.tsv packaging/notices/*.txt packaging/notices/*.md "$temp/input/licenses/"
 sh packaging/verify-runtime.sh "$temp/input/lib"
 cp="$temp/input/wultra-authenticator.jar:$temp/input/lib/*"
 javac -proc:none --release 21 -encoding UTF-8 -cp "$cp" -d "$temp" packaging/ExportIcon.java packaging/BrandingTool.java

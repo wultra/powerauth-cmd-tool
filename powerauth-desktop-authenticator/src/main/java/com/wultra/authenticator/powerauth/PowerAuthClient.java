@@ -157,6 +157,12 @@ public final class PowerAuthClient implements Client {
 
     /** {@inheritDoc} */
     @Override
+    public void closeWithoutSaving() throws IOException {
+        session.closeWithoutSaving();
+    }
+
+    /** {@inheritDoc} */
+    @Override
     public void close() throws IOException {
         session.close();
     }

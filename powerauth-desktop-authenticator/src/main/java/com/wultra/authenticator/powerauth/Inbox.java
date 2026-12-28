@@ -201,7 +201,16 @@ final class Inbox {
         var model = new VerifyTokenStepModel();
         configure(model, base + "/operation/list");
         var values = state.get().getJsonObject();
-        if (values.get(TOKEN_ID) == null || values.get(TOKEN_SECRET) == null) provision();
+        if (values.get(TOKEN_ID) == null || values.get(TOKEN_SECRET) == null) {
+            try {
+                provision();
+            } catch (Transport.HttpFailure failure) {
+                // Check the device without treating a failed creation as a rejected cached token.
+                // Keep provisioning suspended until the user explicitly requests a refresh.
+                if (accessDenied(failure)) throw new Client.InboxAccessDenied();
+                throw failure;
+            }
+        }
         model.setTokenId((String) values.get(TOKEN_ID));
         model.setTokenSecret((String) values.get(TOKEN_SECRET));
         model.setHttpMethod("POST");
@@ -229,13 +238,16 @@ final class Inbox {
             }
             // A forbidden or disallowed activation also warrants a status check, without
             // discarding a potentially valid token or triggering a password retry.
-            if (e.httpStatus == 401
-                    || e.httpStatus == 403
-                    || e.reason == Transport.HttpFailure.Reason.INVALID_ACTIVATION) {
-                throw new Client.InboxAccessDenied();
-            }
+            if (accessDenied(e)) throw new Client.InboxAccessDenied();
             throw e;
         }
+    }
+
+    /** Both token provisioning and listing can reveal a blocked or removed registration. */
+    private static boolean accessDenied(Transport.HttpFailure failure) {
+        return failure.httpStatus == 401
+                || failure.httpStatus == 403
+                || failure.reason == Transport.HttpFailure.Reason.INVALID_ACTIVATION;
     }
 
     /**

@@ -19,6 +19,7 @@ package com.wultra.authenticator.core;
 
 import static com.wultra.authenticator.core.Ui.*;
 
+import java.io.IOException;
 import java.time.Instant;
 import java.util.Arrays;
 import java.util.List;
@@ -843,24 +844,41 @@ public final class Controller implements Actions {
                 });
     }
 
-    /**
-     * Stops accepting work, disposes the view on its dispatcher and releases the client on the
-     * worker.
-     */
+    /** Serialize shutdown after any command that may still produce a new activation record. */
     @Override
     public synchronized void close() {
-        if (!closing.compareAndSet(false, true)) return;
+        if (closing.compareAndSet(false, true)) worker.execute(() -> finishClose(false));
+    }
+
+    /** Keep the worker, view and vault alive until pending changes are safe to release. */
+    private void finishClose(boolean discard) {
+        clearLink("Client closing");
+        try {
+            if (client != null) {
+                if (discard) client.closeWithoutSaving();
+                else client.close();
+            }
+        } catch (Client.UnsavedChanges pending) {
+            dispatch.execute(() -> confirmClose(pending));
+            return;
+        } catch (IOException ignored) {
+            // The vault has already released its key. No uncommitted record remains.
+        }
+        worker.shutdown();
         dispatch.execute(ui::dispose);
+    }
+
+    /** Ask on the view thread, then resume on the worker with the same in-memory registration. */
+    private void confirmClose(Client.UnsavedChanges pending) {
+        if (ui.confirmDiscardChanges()) {
+            worker.execute(() -> finishClose(true));
+            return;
+        }
         worker.execute(
                 () -> {
-                    try {
-                        clearLink("Client closing");
-                        if (client != null) client.close();
-                    } catch (Exception ignored) {
-                        // Activation state is committed before each authenticated request, never
-                        // deferred to exit.
-                    }
+                    commandFailed(pending);
+                    closing.set(false);
+                    publish(false);
                 });
-        worker.shutdown();
     }
 }

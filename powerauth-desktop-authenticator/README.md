@@ -80,7 +80,7 @@ Startup and **Refresh** check registration first, then load the inbox for an act
 | Active | Operations only | `operationsSeconds` | 3 s |
 | Blocked | Status | `blockedSeconds` | 15 s |
 
-An automatic inbox poll checks status once if it receives HTTP 401, HTTP 403, or HTTP 400 with `INVALID_ACTIVATION`. Only 401 can discard the cached token, once until a list succeeds. After a failed status check, the app verifies registration before fetching the inbox again. During recovery the app disables decisions and retries refresh after 3, 6, 12, 24, 48 and then 60 seconds.
+An automatic poll checks registration once if listing operations or creating a token returns HTTP 401, HTTP 403, or HTTP 400 with `INVALID_ACTIVATION`. Only a 401 from the list can discard the cached token, once until a list succeeds. If token creation fails, use **Refresh** to allow a new attempt. After a failed status check, the app verifies registration before fetching the inbox again. During recovery the app disables decisions and retries refresh after 3, 6, 12, 24, 48 and then 60 seconds.
 
 A verified block or removal clears the inbox and browser proof. A blocked device keeps checking for an unblock. With a new code, choose **Start new activation… → Remove locally**. The app checks that the device is still blocked before forgetting the local record. The server registration remains. For a removed device choose **Activate again**.
 
@@ -140,6 +140,8 @@ The [default template](src/main/resources/authenticator.json) opens the chooser.
 Use the [customer build guide](BRANDING.md#build-and-package) for package identity, icons, help text, storage isolation and mandatory feature limits. Set [`DEBUG_ENABLED`](src/main/java/com/wultra/authenticator/diagnostics/BuildFeatures.java) to `false` and rebuild to disable all diagnostic controls, capture and launch flags. Profiles cannot override this switch.
 
 ## Activation storage
+
+If a local write fails, closing the app retries the save without repeating a server request. If the retry fails, choose **Keep open**, restore storage access and select **Refresh**. **Quit without saving** can lose the activation or the latest password change.
 
 The app encrypts `activation.bin`, including the inbox token, using AES-GCM with a random 256-bit key. At setup it tests hardware protection first, then an independent OS-protected key if needed. An amber triangle beside the environment indicates OS fallback. Setup stops if both providers fail.
 

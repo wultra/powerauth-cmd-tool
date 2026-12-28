@@ -360,6 +360,11 @@ public interface Ui {
     /** Applies the latest workflow snapshot on the view thread. */
     void render(State state);
 
+    /** Ask on the view thread before losing pending changes. Default to keeping the session. */
+    default boolean confirmDiscardChanges() {
+        return false;
+    }
+
     /** Releases view resources on the view thread when the workflow closes. */
     void dispose();
 }

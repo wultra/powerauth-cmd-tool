@@ -37,6 +37,7 @@ import javax.swing.*;
  */
 final class RejectionDialog extends AppDialog {
     private final DecisionPrompt binding;
+    private final JButton submit;
 
     /**
      * Builds the modal rejection form and includes the support number when the user chose a phone
@@ -65,7 +66,7 @@ final class RejectionDialog extends AppDialog {
         var reasons = reasonSelector();
         addField(form, 18, tr("rejection.reason"), reasons);
         JButton cancel = button(tr("action.cancel"), Kind.SECONDARY, this::dispose);
-        JButton submit =
+        submit =
                 button(
                         tr("action.reject"),
                         Kind.DANGER,
@@ -91,9 +92,10 @@ final class RejectionDialog extends AppDialog {
         SwingUtilities.invokeLater(reasons::requestFocusInWindow);
     }
 
-    /** Closes the dialog when the operation or link no longer matches the original prompt. */
+    /** Pause submission during a lookup and close only if the original decision is stale. */
     void closeIfStale(State state) {
-        if (!binding.current(state)) dispose();
+        if (!binding.matches(state)) dispose();
+        else submit.setEnabled(!state.busy());
     }
 
     /** Creates the localized reason selector with the neutral reason selected by default. */

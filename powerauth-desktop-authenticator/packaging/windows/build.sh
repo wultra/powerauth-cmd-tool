@@ -21,24 +21,16 @@ if [ "$#" -gt 1 ]; then echo "Usage: $0 [destination]" >&2; exit 2; fi
 if [ "$#" = 1 ]; then dest=$(cd "$1" && pwd); fi
 cd "$(dirname "$0")"
 dest=${dest:-..}
-scheme=${LINK_SCHEME-wultra-authenticator}
-if [ -n "$scheme" ]; then
-    case "$scheme" in *[!a-z0-9.-]*) echo "Invalid link scheme." >&2; exit 2 ;; esac
-    if [ "${#scheme}" -gt 64 ] || ! printf '%s\n' "$scheme" | LC_ALL=C grep -Eq '^[a-z][a-z0-9]{0,30}([.-][a-z0-9]+)+$'; then
-        echo "Expected a namespaced scheme from distribution.json." >&2
-        exit 2
-    fi
-fi
 tmp=$(mktemp -d ./build.XXXXXXXX)
 trap 'rm -rf "$tmp"' EXIT
 cp "$dest/app.ico" "$tmp/app.ico"
-cp launcher.rc launcher.manifest "$tmp/"
+launcher=$(python3 package.py --launcher "$dest" "$tmp")
 clang --target=x86_64-pc-windows-msvc -std=c17 -O2 -Wall -Wextra -Werror \
-    -ffreestanding -nostdlibinc "-DLINK_SCHEME=L\"$scheme\"" -c launcher.c -o "$tmp/launcher.obj"
+    -ffreestanding -nostdlibinc -I "$tmp" -c launcher.c -o "$tmp/launcher.obj"
 
 (
     cd "$tmp"
-    llvm-rc /no-preprocess /fo launcher.res launcher.rc
+    llvm-rc /no-preprocess /c 65001 /fo launcher.res launcher.rc
 
     # Generate import records from Windows export names. No SDK, external
     # startup objects or runtime libraries are linked into the launcher.
@@ -58,11 +50,12 @@ clang --target=x86_64-pc-windows-msvc -std=c17 -O2 -Wall -Wextra -Werror \
         /dynamicbase /highentropyva /nxcompat /timestamp:0 /out:launcher.exe launcher.obj launcher.res \
         KERNEL32.lib ADVAPI32.lib USER32.lib SHELL32.lib
 )
-mv "$tmp/launcher.exe" "$dest/Wultra Authenticator.exe"
-if [ -n "$scheme" ]; then
+mv "$tmp/launcher.exe" "$dest/$launcher"
+if [ -s "$dest/launcher/link-scheme" ]; then
     for action in Register Unregister; do
         mode=$(printf '%s' "$action" | tr '[:upper:]' '[:lower:]')
-        printf '@echo off\r\nsetlocal DisableDelayedExpansion\r\n"%%~dp0Wultra Authenticator.exe" --%s-links\r\n' "$mode" > "$dest/$action browser links.cmd"
+        printf '@echo off\r\nsetlocal DisableDelayedExpansion\r\n"%%~dp0%s" --%s-links\r\n' \
+            "$launcher" "$mode" > "$dest/$action browser links.cmd"
     done
 else
     rm -f "$dest/Register browser links.cmd" "$dest/Unregister browser links.cmd"

@@ -125,6 +125,60 @@ class WorkflowTest {
         }
     }
 
+    /** A failed close keeps the same session usable unless the user explicitly quits. */
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void closeWithUnsavedChangesRequiresConfirmation(boolean discard) throws Exception {
+        var prompts = new LinkedBlockingQueue<Boolean>();
+        var disposed = new LinkedBlockingQueue<Boolean>();
+        service.status = DeviceStatus.ACTIVE;
+        service.unsaved = true;
+        controller =
+                new Controller(
+                        () -> service,
+                        new Controller.Intervals(300, 300, 300, 300),
+                        Runnable::run,
+                        actions ->
+                                new Ui() {
+                                    /** Collects all state updates, including recovery. */
+                                    public void render(State state) {
+                                        events.add(state);
+                                    }
+
+                                    /** Records the user's decision before releasing the vault. */
+                                    public boolean confirmDiscardChanges() {
+                                        prompts.add(discard);
+                                        return discard;
+                                    }
+
+                                    /** Signals that the client has finished closing. */
+                                    public void dispose() {
+                                        disposed.add(true);
+                                    }
+                                });
+        try {
+            controller.start();
+            await(state -> state.page() == Page.ACTIVE);
+            controller.close();
+            assertEquals(Boolean.valueOf(discard), prompts.poll(3, TimeUnit.SECONDS));
+            if (!discard) {
+                assertEquals("error.storage.save", await(State::offline).notice());
+                assertTrue(disposed.isEmpty());
+                assertFalse(service.closed);
+                service.unsaved = false;
+                controller.refresh();
+                await(state -> state.page() == Page.ACTIVE && !state.offline());
+                controller.close();
+            }
+            assertEquals(Boolean.TRUE, disposed.poll(3, TimeUnit.SECONDS));
+            assertTrue(service.closed);
+            assertEquals(discard, service.discarded);
+            assertTrue(prompts.isEmpty());
+        } finally {
+            service.unsaved = false;
+        }
+    }
+
     /** Verifies that rendering and disposal both wait for execution by the supplied dispatcher. */
     @Test
     void dispatchesViewUpdatesAndDisposalThroughTheSuppliedExecutor() throws Exception {
@@ -163,7 +217,9 @@ class WorkflowTest {
         }
         controller.close();
         assertTrue(disposed.isEmpty());
-        queue.remove().run();
+        var release = queue.poll(3, TimeUnit.SECONDS);
+        assertNotNull(release);
+        release.run();
         assertTrue(disposed.remove());
     }
 
@@ -616,7 +672,8 @@ class WorkflowTest {
         assertNull(service.reason);
         assertEquals(2, service.listCalls);
         var duplicate = new ProximityProof("b", "00123456");
-        assertEquals(ref, linked(duplicate).link().reference());
+        assertEquals(state.link(), linked(duplicate).link(), "Preserve the reference and expiry");
+        assertTrue(proof.fresh());
         assertFalse(duplicate.fresh());
         assertEquals(2, service.listCalls);
         controller.approve(LINKED, PASS.toCharArray(), 0, null);
@@ -1301,6 +1358,9 @@ class WorkflowTest {
         final List<String> calls = new CopyOnWriteArrayList<>();
         volatile boolean denyList;
         volatile boolean unreachable;
+        volatile boolean unsaved;
+        boolean closed;
+        boolean discarded;
         volatile Failure statusFailure;
         int resets;
         int creates, confirms, approvals, removals, statusCalls, listCalls, checkedAtListCall;
@@ -1440,7 +1500,16 @@ class WorkflowTest {
             status = DeviceStatus.UNACTIVATED;
         }
 
-        /** Leaves the service's call history available for assertions after controller shutdown. */
-        public void close() {}
+        /** A failed save must leave the session open. */
+        public void close() throws Client.UnsavedChanges {
+            if (unsaved) throw new Client.UnsavedChanges();
+            closed = true;
+        }
+
+        /** Records that an explicit discard was requested. */
+        public void closeWithoutSaving() {
+            discarded = true;
+            closed = true;
+        }
     }
 }

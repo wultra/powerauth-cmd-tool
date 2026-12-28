@@ -18,8 +18,8 @@
 1 ICON "app.ico"
 1 24 "launcher.manifest"
 1 VERSIONINFO
-FILEVERSION 0,1,30,0
-PRODUCTVERSION 0,1,30,0
+FILEVERSION {VERSION_WORDS}
+PRODUCTVERSION {VERSION_WORDS}
 FILEFLAGSMASK 0x3fL
 FILEFLAGS 0
 FILEOS 0x40004L
@@ -29,12 +29,12 @@ BEGIN
  BEGIN
   BLOCK "040904B0"
   BEGIN
-   VALUE "CompanyName", "Wultra"
-   VALUE "FileDescription", "Wultra Authenticator"
-   VALUE "FileVersion", "0.1.30"
-   VALUE "OriginalFilename", "Wultra Authenticator.exe"
-   VALUE "ProductName", "Wultra Authenticator"
-   VALUE "ProductVersion", "0.1.30"
+   VALUE "CompanyName", "{VENDOR}"
+   VALUE "FileDescription", "{PRODUCT}"
+   VALUE "FileVersion", "{VERSION}"
+   VALUE "OriginalFilename", "{LAUNCHER}"
+   VALUE "ProductName", "{PRODUCT}"
+   VALUE "ProductVersion", "{VERSION}"
   END
  END
  BLOCK "VarFileInfo"

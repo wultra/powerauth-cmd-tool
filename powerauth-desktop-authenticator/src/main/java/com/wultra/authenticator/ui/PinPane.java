@@ -308,7 +308,7 @@ final class PinPane extends JPanel {
             return;
         }
         if (phase == Phase.WAITING_FOR_LINK) checkReplacementLink();
-        if (phase == Phase.READY && !binding.current(next)) dispose();
+        if (phase == Phase.READY && !binding.matches(next)) dispose();
         if (phase != Phase.CLOSED) updateControls();
     }
 

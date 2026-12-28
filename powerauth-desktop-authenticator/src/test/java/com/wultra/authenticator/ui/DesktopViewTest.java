@@ -1530,7 +1530,12 @@ class DesktopViewTest {
                     button(dialog, "Continue").doClick(0);
                     assertTrue(hasText(dialog, "Beware of pressure"));
                     assertFalse(hasText(dialog, "Earlier app versions only"));
-                    pane.render(warnings(op, new Link(7, op.id(), FUTURE)));
+                    var link = new Link(7, op.id(), FUTURE);
+                    pane.render(warnings(op, link));
+                    // A second delivery of the same link pauses this step without restarting it.
+                    pane.render(attemptState(op, link, 3, true, null));
+                    assertFalse(button(dialog, "Continue anyway").isEnabled());
+                    pane.render(warnings(op, link));
                     assertSame(dialog, pane.warningContent());
                     button(dialog, "Continue anyway").doClick(0);
                     assertTrue(hasText(dialog, "Are you sure?"));
@@ -2035,6 +2040,76 @@ class DesktopViewTest {
                         assertNull(view.pinContent());
                     }
                     view.dispose();
+                });
+    }
+
+    /** A duplicate link pauses approval without discarding the proof or the PIN being entered. */
+    @Test
+    void duplicateLinkPreservesTheBoundPromptUntilTheWorkerIsIdle() throws Exception {
+        SwingUtilities.invokeAndWait(
+                () -> {
+                    var events = new Events();
+                    var view = new DesktopView(events, "Test", false);
+                    var link = new Link(7, BROWSER.id(), FUTURE);
+                    var ready = attemptState(BROWSER, link, 3, false, null);
+                    var busy = attemptState(BROWSER, link, 3, true, null);
+                    var reject = new DecisionPrompt(Decision.REJECT, BROWSER, ready);
+                    try {
+                        view.render(ready);
+                        button(view.content(), "Approve").doClick(0);
+                        var pane = view.pinContent();
+                        var pin = find(pane, JPasswordField.class).getFirst();
+                        pin.setText("fixture");
+                        view.render(busy);
+                        assertSame(pane, view.pinContent());
+                        assertFalse(pin.isEnabled());
+                        assertFalse(button(pane, "Approve").isEnabled());
+                        assertTrue(reject.matches(busy));
+                        assertFalse(reject.current(busy));
+                        pin.postActionEvent();
+                        assertEquals(0, events.approved);
+
+                        view.render(ready);
+                        assertSame(pane, view.pinContent());
+                        assertTrue(pin.isEnabled());
+                        assertTrue(reject.current(ready));
+                        pin.postActionEvent();
+                        assertEquals(7, events.approved);
+                        assertEquals(0, events.discarded);
+                    } finally {
+                        view.dispose();
+                    }
+                });
+    }
+
+    /** A different proof or a missing operation invalidates the paused prompt and wipes its PIN. */
+    @Test
+    void staleDecisionStillClosesAfterLinkLookup() throws Exception {
+        SwingUtilities.invokeAndWait(
+                () -> {
+                    var original = new Link(7, BROWSER.id(), FUTURE);
+                    var replacement = new Link(8, BROWSER.id(), FUTURE);
+                    for (var stale :
+                            List.of(
+                                    attemptState(BROWSER, replacement, 3, false, null),
+                                    attemptState(PAYMENT, original, 3, true, null))) {
+                        var events = new Events();
+                        var view = new DesktopView(events, "Test", false);
+                        try {
+                            view.render(attemptState(BROWSER, original, 3, false, null));
+                            button(view.content(), "Approve").doClick(0);
+                            var pin = find(view.pinContent(), JPasswordField.class).getFirst();
+                            pin.setText("fixture");
+                            view.render(attemptState(BROWSER, original, 3, true, null));
+                            view.render(stale);
+                            assertNull(view.pinContent());
+                            assertEquals(0, pin.getDocument().getLength());
+                            assertEquals(7, events.discarded);
+                            assertEquals(0, events.approved);
+                        } finally {
+                            view.dispose();
+                        }
+                    }
                 });
     }
 

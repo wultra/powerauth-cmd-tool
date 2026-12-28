@@ -95,7 +95,32 @@ public interface Client extends AutoCloseable {
     /** Discards the local registration without requesting server-side removal. */
     void reset() throws Exception;
 
-    /** Releases session resources while preserving the stored registration. */
+    /**
+     * Signals that the vault could not be updated and the client is still open for recovery.
+     *
+     * @author Petr Dvorak, petr@wultra.com
+     */
+    final class UnsavedChanges extends Failure {
+        /** Keeps the underlying storage details out of the UI. */
+        public UnsavedChanges() {
+            super("error.storage.save", true);
+        }
+    }
+
+    /**
+     * Exits after an explicit decision to discard pending changes. Clients without pending
+     * writes can use their normal shutdown path.
+     */
+    default void closeWithoutSaving() throws IOException {
+        close();
+    }
+
+    /**
+     * Saves pending changes before releasing the registration.
+     *
+     * @throws UnsavedChanges if the caller must keep the session open or confirm discard
+     * @throws IOException if releasing the underlying resources failed
+     */
     @Override
     void close() throws IOException;
 }

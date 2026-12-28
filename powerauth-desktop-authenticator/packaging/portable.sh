@@ -51,7 +51,7 @@ mkdir "$dest/app" "$dest/examples"
 cp -R "$jar" "$libdir" "$dest/app/"
 cp -R "$runtime" "$dest/runtime"
 mkdir "$dest/licenses"
-cp ../LICENSE.txt packaging/runtime-libraries.tsv "$dest/licenses/"
+cp ../LICENSE.txt packaging/runtime-libraries.tsv packaging/notices/*.txt packaging/notices/*.md "$dest/licenses/"
 cp examples/authenticator.json "$dest/examples/"
 if [ -f "$temp/browser-link.html" ]; then cp "$temp/browser-link.html" "$dest/examples/"; fi
 # Keep checksum paths relative to the installed application, independent of the Maven build.
@@ -69,15 +69,16 @@ if [ "$platform" = windows ]; then
     scheme=$(cat "$temp/link-scheme")
     if [ "$(cat "$temp/links-enabled")" != true ]; then scheme=; fi
     run_tool com.wultra.authenticator.ui.ExportIcon --ico "$dest/app.ico"
-    LINK_SCHEME="$scheme" ./packaging/windows/build.sh "$dest"
     mkdir -p "$dest/launcher"
-    cp packaging/windows/*.c packaging/windows/*.h packaging/windows/launcher.* packaging/windows/build.sh "$dest/launcher/"
+    cp packaging/windows/*.c packaging/windows/*.h packaging/windows/launcher.* \
+        packaging/windows/build.sh packaging/windows/package.py "$dest/launcher/"
     if [ -n "${NSISDIR:-}" ] && [ -f "$NSISDIR/COPYING" ]; then
         cp "$NSISDIR/COPYING" "$dest/licenses/NSIS-COPYING.txt"
     fi
     cp "$temp/package-id" "$temp/publisher" "$dest/launcher/"
     run_tool BrandingTool --name > "$dest/launcher/display-name"
     printf '%s' "$scheme" > "$dest/launcher/link-scheme"
+    ./packaging/windows/build.sh "$dest"
 else
     ./packaging/linux/stage.sh "$dest" "$dest/app"
 fi

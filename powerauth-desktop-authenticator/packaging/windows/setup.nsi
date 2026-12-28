@@ -26,7 +26,7 @@ ManifestDPIAware true
 
 !define ARP "Software\Microsoft\Windows\CurrentVersion\Uninstall\${PACKAGE}"
 !define HOME "$LOCALAPPDATA\Programs\${PACKAGE}"
-!define APP "$INSTDIR\Wultra Authenticator.exe"
+!define APP "$INSTDIR\${LAUNCHER}"
 !define MENU "$SMPROGRAMS\${PRODUCT}.lnk"
 Name "${PRODUCT}"
 OutFile "${WORK}/Authenticator.exe"

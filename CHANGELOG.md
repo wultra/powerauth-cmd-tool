@@ -8,6 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Add a PowerAuth 4 desktop authenticator for macOS, Windows and Linux with device activation, operation approvals and browser links.
+
 
 ## [2.3.0] - 2026-12-23
 

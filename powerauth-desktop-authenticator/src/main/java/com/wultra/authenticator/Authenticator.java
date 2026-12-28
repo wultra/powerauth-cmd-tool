@@ -40,6 +40,7 @@ import com.wultra.authenticator.ui.ProfileChooser;
 
 import org.bouncycastle.jce.provider.BouncyCastleProvider;
 
+import java.awt.Desktop;
 import java.awt.GraphicsEnvironment;
 import java.io.IOException;
 import java.net.URI;
@@ -220,6 +221,17 @@ public final class Authenticator {
                         links != null && !links.disabled(),
                         config.passwordPolicy(),
                         config.features());
+        // Route the native Quit command through the same asynchronous save as window close.
+        if (Desktop.isDesktopSupported()) {
+            var desktop = Desktop.getDesktop();
+            if (desktop.isSupported(Desktop.Action.APP_QUIT_HANDLER)) {
+                desktop.setQuitHandler(
+                        (event, response) -> {
+                            response.cancelQuit();
+                            controller.close();
+                        });
+            }
+        }
         controller.start();
         if (links != null) links.connect(controller::receiveLink);
     }

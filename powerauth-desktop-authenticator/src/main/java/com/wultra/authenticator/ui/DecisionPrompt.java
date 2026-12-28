@@ -69,13 +69,17 @@ final class DecisionPrompt {
         linkedApproval = decision == Decision.APPROVE && state.linked(operation);
     }
 
-    /**
-     * Checks whether the original decision remains usable with the latest activation and operation
-     * state.
-     */
+    /** A matching prompt can submit only when the worker is idle. */
     boolean current(State state) {
-        if (finished || state.page() != Page.ACTIVE || state.busy() || state.offline())
-            return false;
+        return !state.busy() && matches(state);
+    }
+
+    /**
+     * A duplicate browser delivery temporarily occupies the worker while leaving the operation
+     * and link unchanged. Keep the dialog bound until its original decision becomes stale.
+     */
+    boolean matches(State state) {
+        if (finished || state.page() != Page.ACTIVE || state.offline()) return false;
         if (!Objects.equals(link, state.link())) return false;
         if (operation != null
                 && (!state.operations().contains(operation)

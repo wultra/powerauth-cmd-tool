@@ -21,6 +21,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import static java.nio.charset.StandardCharsets.UTF_8;
 
+import com.wultra.authenticator.core.Client;
 import com.wultra.authenticator.core.DeviceStatus;
 import com.wultra.authenticator.core.Failure;
 import com.wultra.authenticator.core.ProximityProof;
@@ -1062,13 +1063,103 @@ final class ProtocolRoundTripTest {
         }
     }
 
-    /** Ensures recovery retries only the local password save and preserves it across restart. */
+    /** Retain the single-use registration when storage recovers just before shutdown. */
     @Test
-    void failedLocalPasswordCommitRetriesOnlyTheSaveAndSurvivesRestart() throws Exception {
+    void closePersistsNewActivationWithoutReusingCode() throws Exception {
         try (var service = new InMemoryKeyService()) {
             keys = service;
             committed = confirmed = true;
             var config = keys.config();
+            var record = home.resolve(config.profileId()).resolve("activation.bin");
+            var calls = new ArrayList<String>();
+            Transport.Post disruptSave =
+                    (request, http) -> {
+                        calls.add(request.getUri());
+                        var response = handle(request, http);
+                        assertDoesNotThrow(() -> Files.createDirectory(record));
+                        return response;
+                    };
+            try (var session =
+                    new CmdSession(
+                            config,
+                            Vault.open(home, config.profileId(), deviceKeys),
+                            disruptSave)) {
+                var failure =
+                        assertThrows(
+                                Failure.class,
+                                () -> session.activate(CODE, PASSWORD.toCharArray()));
+                assertEquals("error.storage.save", failure.messageKey);
+                Files.delete(record);
+            }
+            assertEquals(List.of(config.enrollmentUrl() + "/pa/v4/activation/create"), calls);
+            try (var reopened = session()) {
+                assertEquals(DeviceStatus.ACTIVE, reopened.status());
+            }
+        }
+    }
+
+    /** A denied replacement must trigger a status check without replaying token creation. */
+    @ParameterizedTest
+    @ValueSource(ints = {400, 401, 403})
+    void deniedReplacementRequestsStatusWithoutReplayingTokenCreation(int status) throws Exception {
+        try (var service = new InMemoryKeyService()) {
+            keys = service;
+            committed = confirmed = true;
+            var config = keys.config();
+            try (var session = session()) {
+                session.activate(CODE, PASSWORD.toCharArray());
+                assertEquals(DeviceStatus.ACTIVE, session.status());
+                inbox(session).list(); // Provision and cache a valid token.
+
+                var calls = new ArrayList<String>();
+                Transport.Post reject =
+                        (request, http) -> {
+                            var uri = request.getUri();
+                            calls.add(uri);
+                            int response = uri.endsWith("/operation/list") ? 401 : status;
+                            String body =
+                                    response == 400
+                                            ? """
+                                              {"status":"ERROR","responseObject":{"code":"INVALID_ACTIVATION"}}
+                                              """
+                                            : "";
+                            return new Transport.Reply(response, body.getBytes(UTF_8), Map.of());
+                        };
+                var inbox =
+                        new Inbox(
+                                config.operationsUrl(),
+                                config.enrollmentUrl(),
+                                config.sdk(),
+                                session::state,
+                                session::save,
+                                reject,
+                                session.temporaryKeys());
+
+                assertThrows(Client.InboxAccessDenied.class, inbox::list);
+                assertEquals(DeviceStatus.ACTIVE, session.status());
+                // The device is blocked between the status check and the replacement request.
+                assertThrows(Client.InboxAccessDenied.class, inbox::list);
+                assertEquals(
+                        "error.token.unavailable", assertThrows(Failure.class, inbox::list).messageKey);
+                assertEquals(
+                        List.of(
+                                config.operationsUrl() + "/api/auth/token/app/operation/list",
+                                config.enrollmentUrl() + "/pa/v4/token/create"),
+                        calls);
+            }
+        }
+    }
+
+    /** Ensures recovery retries only the local password save and preserves it across restart. */
+    @ParameterizedTest(name = "Refresh before closing the session = {0}")
+    @ValueSource(booleans = {true, false})
+    void failedLocalPasswordCommitRetriesOnlyTheSaveAndSurvivesRestart(boolean refreshBeforeClose)
+            throws Exception {
+        try (var service = new InMemoryKeyService()) {
+            keys = service;
+            committed = confirmed = true;
+            var config = keys.config();
+            String newSalt;
             var record = home.resolve(config.profileId()).resolve("activation.bin");
             var saved = record.resolveSibling("before-change.bin");
             Transport.Post disruptSave =
@@ -1102,12 +1193,21 @@ final class ProtocolRoundTripTest {
                 assertEquals("error.storage.save", failure.messageKey);
                 assertTrue(failure.offline);
                 assertFalse(failure.authenticationDenied);
+                newSalt = session.state().getKnowledgeFactorKeySalt();
+                if (!refreshBeforeClose) {
+                    assertThrows(Client.UnsavedChanges.class, session::close);
+                    assertTrue(newSalt.equals(session.state().getKnowledgeFactorKeySalt()));
+                }
                 Files.delete(record);
                 Files.move(saved, record);
-                assertEquals(DeviceStatus.ACTIVE, session.status());
+                if (refreshBeforeClose) assertEquals(DeviceStatus.ACTIVE, session.status());
                 assertEquals(1, signedCalls, "Only the local save should be retried");
             }
             try (var reopened = session()) {
+                assertTrue(
+                        newSalt.equals(reopened.state().getKnowledgeFactorKeySalt()),
+                        "Closing before the next refresh must preserve the new credential");
+                assertEquals(1, signedCalls, "Closing must not replay the password change");
                 assertEquals(DeviceStatus.ACTIVE, reopened.status());
                 reopened.remove(NEW_PASSWORD.toCharArray());
                 assertEquals(DeviceStatus.UNACTIVATED, reopened.status());

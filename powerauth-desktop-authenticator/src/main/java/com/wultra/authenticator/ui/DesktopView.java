@@ -39,6 +39,7 @@ import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Objects;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 import java.util.function.Function;
 
@@ -789,6 +790,46 @@ public final class DesktopView implements Ui {
             rejection = null;
             binding.dismiss(actions);
         }
+    }
+
+    /** Keep the session open unless the user explicitly accepts losing the unsaved record. */
+    @Override
+    public boolean confirmDiscardChanges() {
+        var dialog =
+                new AppDialog(frame, tr("quit.unsavedTitle"), Dialog.ModalityType.APPLICATION_MODAL);
+        dialog.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
+        var form = column();
+        form.setOpaque(true);
+        bg(form, PAPER);
+        form.setBorder(padding(24, 28, 24, 28));
+        stack(form, 0, label(dialog.getTitle(), 21, true, INK));
+        stack(form, 12, text(tr("quit.unsavedDetails"), 15, false, INK));
+
+        var confirmed = new AtomicBoolean();
+        var keep = button(tr("quit.keepOpen"), Kind.SECONDARY, dialog::dispose);
+        var discard =
+                button(
+                        tr("quit.discard"),
+                        Kind.DANGER,
+                        () -> {
+                            confirmed.set(true);
+                            dialog.dispose();
+                        });
+        var buttons = panel(new BorderLayout());
+        buttons.add(row(keep, Box.createHorizontalStrut(10), discard), BorderLayout.EAST);
+        stack(form, 24, buttons);
+        dialog.setContentPane(form);
+        dialog.getRootPane().setDefaultButton(keep);
+        dialog.getRootPane()
+                .registerKeyboardAction(
+                        e -> dialog.dispose(),
+                        KeyStroke.getKeyStroke("ESCAPE"),
+                        JComponent.WHEN_IN_FOCUSED_WINDOW);
+        dialog.pack();
+        dialog.setResizable(false);
+        dialog.setLocationRelativeTo(frame);
+        dialog.setVisible(true);
+        return confirmed.get();
     }
 
     /** Registers launcher cleanup to run before any Swing resources are released. */

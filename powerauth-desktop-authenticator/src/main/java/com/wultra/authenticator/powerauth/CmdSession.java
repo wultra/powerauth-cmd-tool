@@ -18,6 +18,7 @@
 package com.wultra.authenticator.powerauth;
 
 import com.wultra.authenticator.core.ActivationCode;
+import com.wultra.authenticator.core.Client;
 import com.wultra.authenticator.core.DeviceStatus;
 import com.wultra.authenticator.core.Failure;
 import com.wultra.authenticator.core.KeyProtection;
@@ -569,9 +570,19 @@ final class CmdSession implements AutoCloseable {
         attempts = -1;
     }
 
-    /** Ends the session and releases the vault while leaving the persisted activation intact. */
+    /** Retry only the local write. A failed save must leave both the record and vault usable. */
     @Override
     public void close() throws IOException {
+        try {
+            flushPendingSave();
+        } catch (IOException | RuntimeException unavailable) {
+            throw new Client.UnsavedChanges();
+        }
+        closeWithoutSaving();
+    }
+
+    /** Releases the session after a successful save or explicit confirmation of data loss. */
+    void closeWithoutSaving() throws IOException {
         closed = true;
         forget();
         vault.close();

@@ -64,7 +64,7 @@ Edit the UTF-8 [resource bundles](src/main/resources/i18n) together. Preserve nu
 1. Inspect `target/lib` after a clean build. Review each changed JAR, embedded native library, license option and required attribution. Keep the CMD dependency intact. Check Logback and Jakarta Annotations under EPL 2.0. Review the bundled OpenJDK runtime and OS components separately.
 2. Update the [runtime inventory](packaging/runtime-libraries.tsv) only after review. Record the filename, license and SHA-256 for each external JAR. The `Maven` marker identifies first-party artifacts checked against the build inputs, including the sibling CMD library.
 3. Run `sh packaging/verify-runtime.sh` from this module before packaging. Keep the sibling build and Maven inputs available. In a disposable copy of `target/lib`, verify that the script rejects an unexpected or modified JAR by passing that directory as its argument.
-4. Check that native packages include the [repository license](../LICENSE.txt) and runtime inventory. Preserve upstream notices in the JARs. Verify any additional redistribution obligations and keep build-machine paths out of packages.
+4. Check that native packages include the [repository license](../LICENSE.txt), runtime inventory and [third-party notices](packaging/notices/THIRD-PARTY.md). Update the notices and source links with dependency changes. Preserve upstream notices in the JARs. Verify any additional redistribution obligations and keep build-machine paths out of packages.
 
 `FrameworkLoggingTest` verifies that Logback is the only SLF4J provider and that framework logging stays off. Review the [diagnostic settings](README.md#debug-a-request) independently.
 

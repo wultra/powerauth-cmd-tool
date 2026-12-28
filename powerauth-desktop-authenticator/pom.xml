@@ -76,6 +76,14 @@
                 </includes>
             </resource>
             <resource>
+                <directory>packaging/notices</directory>
+                <targetPath>META-INF/third-party</targetPath>
+                <includes>
+                    <include>*.txt</include>
+                    <include>*.md</include>
+                </includes>
+            </resource>
+            <resource>
                 <directory>src/main/resources</directory>
                 <includes>
                     <include>logback.xml</include>

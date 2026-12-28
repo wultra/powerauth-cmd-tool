@@ -13,42 +13,75 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""Build the current-user NSIS installer from a freshly staged Windows folder."""
+"""Generate Windows launcher resources and build the current-user NSIS installer."""
 import argparse
 import re
 import subprocess
 import tempfile
 from pathlib import Path
+from unicodedata import category
+from xml.sax.saxutils import escape
 from zipfile import ZipFile
 
 
 def metadata(stage):
-    def field(name, pattern):
-        value = (stage / "launcher" / name).read_text(encoding="utf-8")
-        if not re.fullmatch(pattern, value):
-            raise ValueError(f"Unsupported Windows installer {name}")
+    """Read the same identity for the native executable and installer."""
+    def field(name):
+        return (stage / "launcher" / name).read_text(encoding="utf-8")
+
+    def label(name, punctuation):
+        # Match the Java validators, including combining marks. Quotes, backslashes,
+        # dollar signs and newlines must never enter a C, RC or NSIS string literal.
+        value = field(name)
+        if not 1 <= len(value) <= 100 or not value[0].isalnum() or any(
+                category(c)[0] not in "LMN" and c not in punctuation for c in value):
+            raise ValueError(f"Unsupported Windows {name}")
         return value
 
     with ZipFile(stage / "app/wultra-authenticator.jar") as archive:
         manifest = archive.read("META-INF/MANIFEST.MF").decode("utf-8")
-    version = re.search(r"^Implementation-Version: (\d+\.\d+\.\d+)\r?$", manifest, re.M)[1]
+    match = re.search(r"^Implementation-Version: ([0-9]+\.[0-9]+\.[0-9]+)\r?$", manifest, re.M)
+    if not match or any(int(part) > 65535 for part in match[1].split(".")):
+        raise ValueError("Expected a three-part Windows version with 16-bit components")
+    package = field("package-id")
+    if not re.fullmatch(r"[a-z][a-z0-9]*(?:[.-][a-z0-9]+)+", package) or len(package) > 64:
+        raise ValueError("Invalid Windows package ID")
     result = {
-        "VERSION": version,
-        "PRODUCT": field("display-name", r"[\w .&'()-]{1,100}"),
-        "VENDOR": field("publisher", r"[\w .,&'()-]{1,100}"),
-        "PACKAGE": field("package-id", r"[a-zA-Z0-9][a-zA-Z0-9.-]{1,127}"),
+        "VERSION": match[1],
+        "PRODUCT": label("display-name", " ._&'()-"),
+        "VENDOR": label("publisher", " ._&'(),-"),
+        "PACKAGE": package,
+        # Keep the original Wultra path. A customer ID is stable across display name
+        # changes and contains only ASCII characters safe for the portable .cmd files.
+        "LAUNCHER": "Wultra Authenticator.exe" if package == "com.wultra.authenticator" else package + ".exe",
     }
-    scheme = field("link-scheme", r"(?:[a-z][a-z0-9.-]{1,63})?")
-    if bool(scheme) != (stage / "Register browser links.cmd").is_file():
-        raise ValueError("Inconsistent launcher and browser link settings")
+    scheme = field("link-scheme")
     if scheme:
+        if len(scheme) > 64 or not re.fullmatch(r"[a-z][a-z0-9]{0,30}(?:[.-][a-z0-9]+)+", scheme):
+            raise ValueError("Invalid Windows link scheme")
         result["SCHEME"] = scheme
     return result
 
 
-def payload(stage):
+def launcher_resources(stage, output):
+    """Render the checked build metadata directly into files, without shell interpolation."""
+    values = metadata(stage)
+    source = Path(__file__).resolve().parent
+    template = (source / "launcher.manifest").read_text(encoding="utf-8")
+    manifest = template.format(**{key: escape(value) for key, value in values.items()})
+    (output / "launcher.manifest").write_text(manifest, encoding="utf-8")
+    template = (source / "launcher.rc").read_text(encoding="utf-8")
+    words = values["VERSION"].replace(".", ",") + ",0"
+    (output / "launcher.rc").write_text(template.format(VERSION_WORDS=words, **values), encoding="utf-8")
+    (output / "identity.h").write_text(
+        f'#define TITLE L"{values["PRODUCT"]}"\n'
+        f'#define LINK_SCHEME L"{values.get("SCHEME", "")}"\n', encoding="utf-8")
+    return values["LAUNCHER"]
+
+
+def payload(stage, launcher):
     # A single manifest drives installation, rollback and removal. Never glob during uninstall.
-    paths = [Path("Wultra Authenticator.exe"), Path("app.ico"), Path("jars.sha256")]
+    paths = [Path(launcher), Path("app.ico"), Path("jars.sha256")]
     if (stage / "THIRD-PARTY.md").is_file():
         paths.append(Path("THIRD-PARTY.md"))
     for directory in ("app", "licenses", "runtime", "examples"):
@@ -68,8 +101,10 @@ def payload(stage):
 
 
 def instructions(stage):
-    files = payload(stage)
     defines = metadata(stage)
+    files = payload(stage, defines["LAUNCHER"])
+    if ("SCHEME" in defines) != (stage / "Register browser links.cmd").is_file():
+        raise ValueError("Inconsistent launcher and browser link settings")
     defines["SIZE_KB"] = str(sum(((stage / p).stat().st_size + 1023) // 1024 for p in files))
     for key, value in defines.items():
         yield f'!define {key} "{value}"'
@@ -95,10 +130,14 @@ def instructions(stage):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--launcher", action="store_true", help="Render launcher build inputs only")
     parser.add_argument("stage", type=Path)
     parser.add_argument("output", type=Path)
     args = parser.parse_args()
     stage, output = args.stage.resolve(), args.output.resolve()
+    if args.launcher:
+        print(launcher_resources(stage, output))
+        return
     if output.suffix.lower() != ".exe" or output.exists() or stage in output.parents:
         parser.error("Provide a new .exe path outside the staged files")
     output.parent.mkdir(exist_ok=True, parents=True)

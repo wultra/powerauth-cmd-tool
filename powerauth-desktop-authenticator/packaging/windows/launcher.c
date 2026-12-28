@@ -17,10 +17,10 @@
 
 // Start the bundled Java runtime using only Windows system libraries.
 #include "win32.h"
+#include "identity.h"
 #include "link.h"
 
 #define CAP 32768
-#define TITLE L"Wultra Authenticator"
 #define URL_CLASS L"Software\\Classes\\" LINK_SCHEME
 #define COMMAND_KEY L"shell\\open\\command"
 static WCHAR image[CAP], folder[CAP], java[CAP], jar[CAP], command[CAP];
