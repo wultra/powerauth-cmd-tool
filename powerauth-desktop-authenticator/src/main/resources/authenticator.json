@@ -1,0 +1,26 @@
+{
+  "applicationName": "Wultra Authenticator",
+  "enrollmentUrl": "https://example.invalid/enrollment-server",
+  "mobileSdkConfig": "REPLACE_WITH_MOBILE_SDK_CONFIG",
+  "version": "4.0",
+  "algorithm": "EC_P384_ML_L5",
+  "pendingSeconds": 3,
+  "statusSeconds": 30,
+  "operationsSeconds": 3,
+  "blockedSeconds": 15,
+  "languages": ["en", "cs"],
+  "defaultLanguage": "en",
+  "defaultAppearance": "light",
+  "features": {
+    "changePassword": true,
+    "removeActivation": true,
+    "notifications": true,
+    "badges": true,
+    "browserLinks": true
+  },
+  "passwordPolicy": {
+    "minLength": 4,
+    "numericOnly": false,
+    "checkSimplePasswords": true
+  }
+}

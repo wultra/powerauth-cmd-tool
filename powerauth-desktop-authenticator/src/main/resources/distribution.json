@@ -1,0 +1,9 @@
+{
+  "publisher": "Wultra",
+  "packageId": "com.wultra.authenticator",
+  "linkScheme": "wultra-authenticator",
+  "verifiedDomains": [],
+  "distributionMode": "managed",
+  "updateChannel": "stable",
+  "lockedProfile": false
+}

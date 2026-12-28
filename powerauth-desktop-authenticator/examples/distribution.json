@@ -1,0 +1,19 @@
+{
+  "publisher": "Example Bank",
+  "packageId": "com.example.bank.key",
+  "storageNamespace": "com.example.bank.key",
+  "linkScheme": "example-bank-key",
+  "verifiedDomains": ["links.bank.example"],
+  "appleTeamId": "ABCDE12345",
+  "distributionMode": "direct",
+  "updateChannel": "stable",
+  "updateUrl": "https://bank.example/downloads/key/stable",
+  "lockedProfile": true,
+  "features": {
+    "changePassword": true,
+    "removeActivation": true,
+    "notifications": true,
+    "badges": true,
+    "browserLinks": true
+  }
+}

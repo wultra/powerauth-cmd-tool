@@ -1,0 +1,200 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  PowerAuth Desktop Authenticator
+  Copyright 2026 Wultra s.r.o.
+
+  Licensed under the Apache License, Version 2.0 (the "License");
+  you may not use this file except in compliance with the License.
+  You may obtain a copy of the License at
+
+  http://www.apache.org/licenses/LICENSE-2.0
+
+  Unless required by applicable law or agreed to in writing, software
+  distributed under the License is distributed on an "AS IS" BASIS,
+  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  See the License for the specific language governing permissions and
+  limitations under the License.
+-->
+
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>com.wultra.security</groupId>
+        <artifactId>powerauth-cmd-parent</artifactId>
+        <version>2.4.0-SNAPSHOT</version>
+    </parent>
+
+    <artifactId>powerauth-desktop-authenticator</artifactId>
+    <name>PowerAuth Desktop Authenticator</name>
+    <description>Desktop authenticator for PowerAuth 4, built on the PowerAuth CMD library.</description>
+
+    <properties>
+        <java.version>21</java.version>
+        <!-- Maven coordinates follow the reactor. Desktop installers require a numeric version. -->
+        <desktop.version>0.1.30</desktop.version>
+        <config.dir>${project.basedir}/src/main/resources</config.dir>
+        <distribution.dir>${project.basedir}/src/main/resources</distribution.dir>
+        <branding.dir>${project.basedir}/examples/wultra</branding.dir>
+        <jna.version>5.17.0</jna.version>
+        <!-- Distribute the desktop application separately from the CMD library. -->
+        <skipPublishing>true</skipPublishing>
+        <maven.deploy.skip>true</maven.deploy.skip>
+    </properties>
+
+    <dependencies>
+        <dependency>
+            <groupId>com.wultra.security</groupId>
+            <artifactId>powerauth-java-cmd-lib</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>net.java.dev.jna</groupId>
+            <artifactId>jna</artifactId>
+            <version>${jna.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>net.java.dev.jna</groupId>
+            <artifactId>jna-platform</artifactId>
+            <version>${jna.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <finalName>wultra-authenticator</finalName>
+        <resources>
+            <resource>
+                <directory>${project.basedir}</directory>
+                <targetPath>META-INF</targetPath>
+                <includes>
+                    <include>LICENSE.txt</include>
+                    <include>NOTICE.txt</include>
+                </includes>
+            </resource>
+            <resource>
+                <directory>src/main/resources</directory>
+                <includes>
+                    <include>logback.xml</include>
+                    <include>i18n/*.properties</include>
+                </includes>
+            </resource>
+            <resource>
+                <directory>${branding.dir}</directory>
+                <targetPath>branding</targetPath>
+                <includes>
+                    <include>branding.json</include>
+                    <include>app-icon.png</include>
+                    <include>logo-light.png</include>
+                    <include>logo-dark.png</include>
+                    <include>support.properties</include>
+                    <include>support_en.properties</include>
+                    <include>support_cs.properties</include>
+                    <include>strings_en.properties</include>
+                    <include>strings_cs.properties</include>
+                </includes>
+            </resource>
+            <resource>
+                <directory>${distribution.dir}</directory>
+                <includes>
+                    <include>distribution.json</include>
+                </includes>
+            </resource>
+            <resource>
+                <directory>${config.dir}</directory>
+                <includes>
+                    <include>authenticator.json</include>
+                </includes>
+            </resource>
+        </resources>
+        <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-resources-plugin</artifactId>
+                <version>3.3.1</version>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <configuration>
+                    <proc>none</proc>
+                </configuration>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <version>${maven-surefire-plugin.version}</version>
+                <configuration>
+                    <systemPropertyVariables>
+                        <java.awt.headless>true</java.awt.headless>
+                        <config.dir>${config.dir}</config.dir>
+                    </systemPropertyVariables>
+                </configuration>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-javadoc-plugin</artifactId>
+                <configuration>
+                    <doclint>all,-missing</doclint>
+                    <failOnError>true</failOnError>
+                </configuration>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-jar-plugin</artifactId>
+                <version>3.4.2</version>
+                <configuration>
+                    <archive>
+                        <manifest>
+                            <useUniqueVersions>false</useUniqueVersions>
+                            <addClasspath>true</addClasspath>
+                            <classpathPrefix>lib/</classpathPrefix>
+                            <mainClass>com.wultra.authenticator.Authenticator</mainClass>
+                        </manifest>
+                        <manifestEntries>
+                            <Implementation-Title>Wultra Authenticator</Implementation-Title>
+                            <Implementation-Version>${desktop.version}</Implementation-Version>
+                        </manifestEntries>
+                    </archive>
+                </configuration>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-dependency-plugin</artifactId>
+                <version>3.8.1</version>
+                <executions>
+                    <execution>
+                        <!-- Verify first-party snapshots against the files resolved by this build. -->
+                        <id>record-wultra-dependencies</id>
+                        <phase>package</phase>
+                        <goals>
+                            <goal>build-classpath</goal>
+                        </goals>
+                        <configuration>
+                            <includeScope>runtime</includeScope>
+                            <includeGroupIds>com.wultra.security,com.wultra.core</includeGroupIds>
+                            <pathSeparator>|</pathSeparator>
+                            <outputFile>${project.build.directory}/wultra-classpath.txt</outputFile>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <id>package-libraries</id>
+                        <phase>package</phase>
+                        <goals>
+                            <goal>copy-dependencies</goal>
+                        </goals>
+                        <configuration>
+                            <includeScope>runtime</includeScope>
+                            <useBaseVersion>true</useBaseVersion>
+                            <outputDirectory>${project.build.directory}/lib</outputDirectory>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+</project>

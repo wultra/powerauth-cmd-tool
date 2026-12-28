@@ -192,6 +192,16 @@
     </build>
 
     <profiles>
+        <!-- Retain the Java 17 reactor for the CLI and its library. -->
+        <profile>
+            <id>desktop</id>
+            <activation>
+                <jdk>[21,)</jdk>
+            </activation>
+            <modules>
+                <module>powerauth-desktop-authenticator</module>
+            </modules>
+        </profile>
         <profile>
             <id>release-sign-artifacts</id>
             <activation>
