@@ -5,17 +5,18 @@
 
     <modelVersion>4.0.0</modelVersion>
     <artifactId>powerauth-java-cmd-lib</artifactId>
+    <name>powerauth-java-cmd-lib</name>
     <description>PowerAuth Command-line Utility - Java Library</description>
 
     <parent>
         <artifactId>powerauth-cmd-parent</artifactId>
-        <groupId>io.getlime.security</groupId>
-        <version>1.9.0-SNAPSHOT</version>
+        <groupId>com.wultra.security</groupId>
+        <version>2.4.0-SNAPSHOT</version>
     </parent>
 
     <dependencies>
         <dependency>
-            <groupId>com.fasterxml.jackson.core</groupId>
+            <groupId>tools.jackson.core</groupId>
             <artifactId>jackson-databind</artifactId>
         </dependency>
         <dependency>
@@ -40,19 +41,23 @@
             </exclusions>
         </dependency>
         <dependency>
-            <groupId>io.getlime.security</groupId>
+            <groupId>com.wultra.security</groupId>
             <artifactId>powerauth-restful-model</artifactId>
             <version>${powerauth-restful-integration}</version>
         </dependency>
         <dependency>
-            <groupId>io.getlime.security</groupId>
+            <groupId>com.wultra.security</groupId>
             <artifactId>powerauth-java-crypto</artifactId>
             <version>${powerauth-crypto.version}</version>
         </dependency>
         <dependency>
-            <groupId>io.getlime.security</groupId>
+            <groupId>com.wultra.security</groupId>
             <artifactId>powerauth-java-http</artifactId>
             <version>${powerauth-crypto.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.security</groupId>
+            <artifactId>spring-security-oauth2-jose</artifactId>
         </dependency>
 
         <dependency>
@@ -71,7 +76,7 @@
             <optional>true</optional>
         </dependency>
         <dependency>
-            <groupId>io.getlime.core</groupId>
+            <groupId>com.wultra.core</groupId>
             <artifactId>rest-client-base</artifactId>
             <version>${wultra-core.version}</version>
         </dependency>
