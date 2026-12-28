@@ -41,7 +41,7 @@ import java.util.function.Function;
  */
 public final class Controller implements Actions {
     /**
-     * Polling delays in seconds for pending commit, general status, the active inbox and a blocked
+     * Polling delays in seconds for pending commit, general status, operations and a blocked
      * device.
      *
      * @author Petr Dvorak, petr@wultra.com
@@ -95,7 +95,7 @@ public final class Controller implements Actions {
     private Instant lastSync;
 
     /**
-     * Selects a status check, a status check followed by the active inbox, or an inbox-only poll.
+     * Checks status, status followed by operations, or operations alone.
      *
      * @author Petr Dvorak, petr@wultra.com
      */
@@ -105,7 +105,7 @@ public final class Controller implements Actions {
         OPERATIONS
     }
 
-    // A single deadline prevents a separate status timer from firing while the inbox is active.
+    // A single deadline prevents a separate status timer from firing during operation polling.
     private Refresh nextRefresh = Refresh.FULL;
     private long nextPoll, dismiss;
     private int failures;
@@ -213,7 +213,7 @@ public final class Controller implements Actions {
     }
 
     /** Schedules a warning for twenty seconds or a confirmation for six seconds. */
-    private void notify(String messageKey, boolean warning) {
+    private void showNotice(String messageKey, boolean warning) {
         notice = messageKey;
         error = warning;
         dismiss = after(warning ? 20 : 6);
@@ -240,7 +240,7 @@ public final class Controller implements Actions {
             publish(false);
         } else if (linked != null && !validLink()) {
             clearLink("Link or operation expired");
-            notify("error.link.reopen", true);
+            showNotice("error.link.reopen", true);
             publish(false);
         } else if (!notice.isEmpty() && !offline && now >= dismiss) {
             clearNotice();
@@ -281,7 +281,7 @@ public final class Controller implements Actions {
                         });
     }
 
-    /** A failed status or inbox check suspends actions, even after a successful server command. */
+    /** A failed status check or operation poll suspends actions even after a successful command. */
     private boolean tryRefresh(Refresh mode) {
         try {
             refresh(mode);
@@ -293,7 +293,7 @@ public final class Controller implements Actions {
     }
 
     /**
-     * Refreshes the requested state. A denied inbox-only poll triggers one status check without
+     * Refreshes the requested state. A denied operation poll triggers one status check without
      * replaying the list request.
      */
     private void refresh(Refresh mode) throws Exception {
@@ -305,13 +305,13 @@ public final class Controller implements Actions {
                 Instant now = Instant.now();
                 operations = pending.stream().filter(op -> !op.expiredAt(now)).toList();
                 nextPoll = after(intervals.operations());
-            } catch (Client.InboxAccessDenied denied) {
-                // Foreground refreshes already checked status. Only a list-only poll needs a
-                // follow-up.
+            } catch (Client.OperationsAccessDenied denied) {
+                // Foreground refreshes already checked status. Only automatic operation polls
+                // need a follow-up.
                 if (mode != Refresh.OPERATIONS) throw denied;
                 updateStatus();
-                // A verified block/removal replaces the inbox. Otherwise back off without replaying
-                // the list.
+                // A verified block or removal clears the list. Otherwise back off without
+                // repeating the request.
                 if (page == Page.ACTIVE) throw denied;
             }
         }
@@ -330,7 +330,7 @@ public final class Controller implements Actions {
         clearLink("Refresh failed");
         if (page == Page.STARTING || page == Page.WELCOME) page = Page.ERROR;
         if (page == Page.REMOVED) {
-            notify("error.activation.clear", true);
+            showNotice("error.activation.clear", true);
             return;
         }
         offline = true;
@@ -338,7 +338,7 @@ public final class Controller implements Actions {
                 ex instanceof Failure f
                         ? f.messageKey
                         : client == null ? "error.storage.open" : "error.refresh.failed";
-        notify(messageKey, true);
+        showNotice(messageKey, true);
         int wait = Math.min(60, 3 << Math.min(failures++, 5));
         nextPoll = after(wait);
     }
@@ -375,7 +375,7 @@ public final class Controller implements Actions {
                             // reappear after Cancel.
                             clearNotice();
                         } else {
-                            notify(e.messageKey, true);
+                            showNotice(e.messageKey, true);
                         }
                     } catch (Exception | LinkageError e) {
                         commandFailed(e);
@@ -436,7 +436,7 @@ public final class Controller implements Actions {
                     client.activate(valid, password);
                     // The activation may already be stored if the status check fails.
                     page = Page.ERROR;
-                    // Reaching ACTIVE also loads the inbox.
+                    // Reaching ACTIVE also loads pending operations.
                     refresh(Refresh.STATUS);
                     if (page == Page.CONFIRM && !closing.get()) {
                         confirmAndRefresh(password);
@@ -486,7 +486,7 @@ public final class Controller implements Actions {
         }
     }
 
-    /** Requires a fresh proof and the same unexpired operation in the active, online inbox. */
+    /** Requires a fresh proof and the same unexpired operation on an active, online device. */
     private boolean validLink() {
         return page == Page.ACTIVE
                 && !offline
@@ -520,8 +520,7 @@ public final class Controller implements Actions {
     }
 
     /**
-     * Matches a fresh proof against a newly fetched inbox and closes any proof that was not
-     * retained.
+     * Matches a fresh proof against pending operations and closes any proof that was not retained.
      */
     private void matchLink(ProximityProof proof, Consumer<String> trace) throws Exception {
         try {
@@ -699,7 +698,7 @@ public final class Controller implements Actions {
 
     /** Discards any matching proof and rejects the unchanged operation with the user's reason. */
     @Override
-    public void reject(Operation op, Reason reason) {
+    public void reject(Operation op, RejectionReason reason) {
         submit(
                 () -> {
                     Objects.requireNonNull(reason);
@@ -725,14 +724,14 @@ public final class Controller implements Actions {
         send.run();
         operations = operations.stream().filter(other -> !other.id().equals(op.id())).toList();
         if (tryRefresh(Refresh.FULL)) {
-            notify(successKey, false);
+            showNotice(successKey, false);
         } else {
-            notify(successKey + ".refreshFailed", true);
+            showNotice(successKey + ".refreshFailed", true);
         }
     }
 
     /**
-     * Both device actions require a fresh status for the same activation, without using the inbox.
+     * Device actions check the same activation again without loading operations.
      */
     private boolean deviceAction(String linkReason, PinRetry onDenial, Work action)
             throws Exception {
@@ -781,8 +780,8 @@ public final class Controller implements Actions {
                                 }
                             })) return;
                     // The change is committed even if the follow-up check cannot reach the server.
-                    if (tryRefresh(Refresh.STATUS)) notify("password.changed", false);
-                    else notify("password.changed.refreshFailed", true);
+                    if (tryRefresh(Refresh.STATUS)) showNotice("password.changed", false);
+                    else showNotice("password.changed.refreshFailed", true);
                 },
                 current,
                 replacement,
@@ -802,7 +801,7 @@ public final class Controller implements Actions {
                             RemovalRetry.INSTANCE,
                             () -> client.remove(password))) return;
                     refresh(Refresh.STATUS);
-                    notify("activation.removed", false);
+                    showNotice("activation.removed", false);
                 },
                 password);
     }
@@ -834,7 +833,7 @@ public final class Controller implements Actions {
                 });
     }
 
-    /** Signals a manual refresh and checks activation status before loading the active inbox. */
+    /** Checks activation status before loading pending operations on manual refresh. */
     @Override
     public void refresh() {
         submit(

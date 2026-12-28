@@ -21,7 +21,7 @@ import com.wultra.authenticator.core.Operation;
 import com.wultra.authenticator.core.Operation.Field.Kind;
 import com.wultra.authenticator.core.PreApproval;
 import com.wultra.authenticator.core.ProximityProof;
-import com.wultra.authenticator.core.Reason;
+import com.wultra.authenticator.core.RejectionReason;
 
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.DeserializationFeature;
@@ -42,11 +42,12 @@ import java.util.HashSet;
 import java.util.List;
 
 /**
- * Mobile Token wire format. Display fields are never used to reconstruct signed data.
+ * Decodes the Mobile Token operation list and encodes approval and rejection requests.
+ * Display fields are never used to reconstruct signed data.
  *
  * @author Petr Dvorak, petr@wultra.com
  */
-final class MobileToken {
+final class OperationCodec {
     private static final JsonMapper JSON =
             JsonMapper.builder()
                     .enable(
@@ -77,7 +78,7 @@ final class MobileToken {
     }
 
     /** Prevents instantiation of the wire format helpers. */
-    private MobileToken() {}
+    private OperationCodec() {}
 
     /**
      * Decodes pending operations in server order. Incomplete details disable approval for that
@@ -341,7 +342,7 @@ final class MobileToken {
     }
 
     /** Encodes the rejection reason using its protocol name. */
-    static byte[] reject(Operation operation, Reason reason) {
+    static byte[] reject(Operation operation, RejectionReason reason) {
         return request(operation.id(), "reason", reason.name());
     }
 

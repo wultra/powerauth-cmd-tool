@@ -17,7 +17,7 @@
 
 package com.wultra.authenticator.powerauth;
 
-import static com.wultra.authenticator.powerauth.MobileToken.display;
+import static com.wultra.authenticator.powerauth.OperationCodec.display;
 
 import com.wultra.authenticator.core.Operation;
 import com.wultra.authenticator.core.PreApproval;

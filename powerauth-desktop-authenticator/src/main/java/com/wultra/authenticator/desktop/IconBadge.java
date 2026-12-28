@@ -113,7 +113,7 @@ interface IconBadge {
         private final String title;
         private final LinuxLauncher launcher;
 
-        /** Keeps the original title and icon for restoration when the inbox empties. */
+        /** Keeps the original title and icon for restoration when the list empties. */
         WindowBadge(Frame frame, LinuxLauncher launcher, Branding brand) {
             this.brand = brand;
             this.frame = frame;

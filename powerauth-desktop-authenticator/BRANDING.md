@@ -138,10 +138,10 @@ To use the profile chooser, copy `distribution.json` into a separate directory, 
 Packaging uses the module’s `target/wultra-authenticator.jar` and `target/lib`. On macOS, continue from the module directory with Xcode Command Line Tools installed.
 
 ```sh
-MAC_BUILD_NUMBER=130 ./packaging/macos.sh --browser-links
+./packaging/macos.sh --browser-links
 ```
 
-The macOS script uses the packaged display name for the application, menu and file chooser. Use a filename-compatible name starting with a letter or digit. The script reads the publisher and package identifier from the JAR. Set `MAC_BUILD_NUMBER` for the native version. The script creates an ad hoc signed image for local testing.
+The macOS script uses the packaged display name for the application, menu and file chooser. Use a filename-compatible name starting with a letter or digit. The script reads the publisher and package identifier from the JAR. The JAR supplies the displayed app version. Set `MAC_BUILD_NUMBER` independently for the macOS build number. The script creates an ad hoc signed image for local testing.
 
 ## Desktop assets
 

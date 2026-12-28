@@ -22,7 +22,7 @@ import static com.wultra.authenticator.ui.Tone.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 import com.wultra.authenticator.core.Language;
-import com.wultra.authenticator.core.Reason;
+import com.wultra.authenticator.core.RejectionReason;
 
 import org.junit.jupiter.api.Test;
 
@@ -61,7 +61,7 @@ final class SelectorUITest {
                                 checkField(
                                         reasons, enabled ? FIELD : DISABLED, enabled ? INK : MUTED);
                                 assertEquals(I18n.current(), language.getSelectedItem());
-                                assertEquals(Reason.UNKNOWN, reasons.getSelectedItem());
+                                assertEquals(RejectionReason.UNKNOWN, reasons.getSelectedItem());
                             }
                         }
                     } finally {
@@ -107,7 +107,7 @@ final class SelectorUITest {
                     var checked =
                             (JLabel)
                                     renderer.getListCellRendererComponent(
-                                            list, Reason.UNKNOWN, current, false, false);
+                                            list, RejectionReason.UNKNOWN, current, false, false);
                     assertNotNull(checked.getIcon());
                     assertEquals(PAPER.color(), checked.getBackground());
                     var hover =

@@ -6,14 +6,14 @@ The DEB and RPM packages include Java for glibc x86-64 desktops. Use X11 or XWay
 
 Close any running copy. If you previously registered the portable version, run `./install-menu-entry.sh --uninstall` from that folder as your regular user first. A per-user desktop entry takes precedence over a system entry with the same filename.
 
-Choose the package for your system and run the matching command from the download directory.
+Run the command for your system from the download directory. Substitute the exact filename of your package.
 
 ```sh
 # Debian or Ubuntu
-sudo apt install ./Wultra-Authenticator-0.1.30-Linux-amd64.deb
+sudo apt install ./Wultra-Authenticator-Linux-amd64.deb
 
 # Fedora
-sudo dnf install ./Wultra-Authenticator-0.1.30-Linux-x86_64.rpm
+sudo dnf install ./Wultra-Authenticator-Linux-x86_64.rpm
 ```
 
 Open **Wultra Authenticator** from the desktop menu or run `wultra-authenticator` as your regular user. Choose your usual deployment profile. Use the same user account to access an existing registration. For storage requirements see [Linux desktop](../../README.md#linux-desktop).
@@ -33,8 +33,8 @@ Use Maven, JDK 21, Python 3 and [nFPM](https://github.com/goreleaser/nfpm/releas
 mvn -pl powerauth-desktop-authenticator -am clean verify
 cd powerauth-desktop-authenticator
 ./packaging/portable.sh linux /path/to/linux-jre target/linux
-python3 packaging/linux/package.py target/linux target/Wultra-Authenticator-0.1.30-Linux-amd64.deb
-python3 packaging/linux/package.py target/linux target/Wultra-Authenticator-0.1.30-Linux-x86_64.rpm
+python3 packaging/linux/package.py target/linux target/Wultra-Authenticator-Linux-amd64.deb
+python3 packaging/linux/package.py target/linux target/Wultra-Authenticator-Linux-x86_64.rpm
 ./packaging/linux/test.sh
 ./packaging/linux/test-package.sh
 ```

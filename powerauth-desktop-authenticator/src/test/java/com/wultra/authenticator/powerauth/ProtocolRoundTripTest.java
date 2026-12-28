@@ -25,7 +25,7 @@ import com.wultra.authenticator.core.Client;
 import com.wultra.authenticator.core.DeviceStatus;
 import com.wultra.authenticator.core.Failure;
 import com.wultra.authenticator.core.ProximityProof;
-import com.wultra.authenticator.core.Reason;
+import com.wultra.authenticator.core.RejectionReason;
 import com.wultra.authenticator.diagnostics.BuildFeatures;
 import com.wultra.authenticator.diagnostics.Diagnostics;
 import com.wultra.authenticator.network.HttpTrace;
@@ -305,18 +305,18 @@ final class ProtocolRoundTripTest {
                 assertEquals(DeviceStatus.CONFIRMATION_REQUIRED, session.status());
                 session.confirm(PASSWORD.toCharArray());
                 assertEquals(DeviceStatus.ACTIVE, session.status());
-                var inbox = inbox(session);
-                var operation = inbox.list().getFirst();
+                var operationsClient = operationsClient(session);
+                var operation = operationsClient.list().getFirst();
                 assertTrue(operation.canApprove());
-                inbox.approve(operation, PASSWORD.toCharArray());
+                operationsClient.approve(operation, PASSWORD.toCharArray());
                 assertEquals(1, tokenCalls);
             }
             try (var session = session()) {
                 assertEquals(DeviceStatus.ACTIVE, session.status());
-                var inbox = inbox(session);
-                var operation = inbox.list().getFirst();
+                var operationsClient = operationsClient(session);
+                var operation = operationsClient.list().getFirst();
                 assertEquals(1, tokenCalls, "The protected token should survive a restart");
-                inbox.reject(operation, Reason.UNEXPECTED_OPERATION);
+                operationsClient.reject(operation, RejectionReason.UNEXPECTED_OPERATION);
                 session.remove(PASSWORD.toCharArray());
                 assertEquals(DeviceStatus.UNACTIVATED, session.status());
                 assertTrue(deviceKeys.load().isEmpty());
@@ -419,9 +419,9 @@ final class ProtocolRoundTripTest {
                 assertEquals(DeviceStatus.CONFIRMATION_REQUIRED, session.status());
                 session.confirm(PASSWORD.toCharArray());
                 assertEquals(DeviceStatus.ACTIVE, session.status());
-                var inbox = inbox(session);
-                var operation = inbox.list().getFirst();
-                inbox.approve(operation, PASSWORD.toCharArray());
+                var operationsClient = operationsClient(session);
+                var operation = operationsClient.list().getFirst();
+                operationsClient.approve(operation, PASSWORD.toCharArray());
                 assertEquals(
                         2,
                         keys.requests(),
@@ -535,7 +535,7 @@ final class ProtocolRoundTripTest {
                 assertEquals(DeviceStatus.CONFIRMATION_REQUIRED, session.status());
                 session.confirm(PASSWORD.toCharArray());
                 assertEquals(DeviceStatus.ACTIVE, session.status());
-                inbox(session).list();
+                operationsClient(session).list();
                 String text = Diagnostics.text();
                 assertEquals(text, Diagnostics.text(true));
                 assertFalse(text.contains("Decoded JWT payload"));
@@ -613,20 +613,20 @@ final class ProtocolRoundTripTest {
                 assertNull(session.takeStatusTime());
                 session.confirm(PASSWORD.toCharArray());
                 assertEquals(DeviceStatus.ACTIVE, session.status());
-                var inbox = inbox(session);
-                var operation = inbox.list().getFirst();
+                var operationsClient = operationsClient(session);
+                var operation = operationsClient.list().getFirst();
                 assertEquals(showWarnings, operation.needsReview());
                 assertEquals(!scanRequired, operation.canApprove());
                 assertTrue(operation.linkEligible());
                 try (var proof = new ProximityProof(operation.id(), "00123456")) {
                     assertEquals(DeviceStatus.ACTIVE, session.status());
-                    assertEquals(operation, inbox.list().getFirst());
+                    assertEquals(operation, operationsClient.list().getFirst());
                     var time = session.takeStatusTime();
                     assertNotNull(time);
                     assertTrue(time.now().isAfter(Instant.now().minusSeconds(10)));
                     assertEquals(2, keys.requests());
                     assertNull(session.takeStatusTime());
-                    inbox.approveLinked(operation, PASSWORD.toCharArray(), proof, time);
+                    operationsClient.approveLinked(operation, PASSWORD.toCharArray(), proof, time);
                     assertEquals(3, signedCalls, "Confirmation, token and linked approval");
                 }
 
@@ -636,7 +636,7 @@ final class ProtocolRoundTripTest {
                     assertEquals(DeviceStatus.ACTIVE, session.status());
                     var config = keys.config();
                     var canceled =
-                            new Inbox(
+                            new OperationsClient(
                                     config.operationsUrl(),
                                     config.enrollmentUrl(),
                                     config.sdk(),
@@ -837,11 +837,11 @@ final class ProtocolRoundTripTest {
                 assertEquals(DeviceStatus.CONFIRMATION_REQUIRED, session.status());
                 session.confirm(PASSWORD.toCharArray());
                 assertEquals(DeviceStatus.ACTIVE, session.status());
-                var operation = inbox(session).list().getFirst();
+                var operation = operationsClient(session).list().getFirst();
                 var config = keys.config();
                 var decisions = new ArrayList<String>();
-                var decisionsInbox =
-                        new Inbox(
+                var decisionClient =
+                        new OperationsClient(
                                 config.operationsUrl(),
                                 config.enrollmentUrl(),
                                 config.sdk(),
@@ -864,7 +864,7 @@ final class ProtocolRoundTripTest {
                             """
                                                     .getBytes(UTF_8));
                                 });
-                assertThrows(Failure.class, () -> decisionsInbox.approve(operation, new char[0]));
+                assertThrows(Failure.class, () -> decisionClient.approve(operation, new char[0]));
                 assertTrue(decisions.isEmpty());
                 Diagnostics.setEnabled(true);
                 try {
@@ -872,7 +872,7 @@ final class ProtocolRoundTripTest {
                             assertThrows(
                                     Failure.class,
                                     () ->
-                                            decisionsInbox.approve(
+                                            decisionClient.approve(
                                                     operation, "incorrect".toCharArray()));
                     assertTrue(denial.getMessage().contains("Authentication failed"));
                     if (expectTrace()) {
@@ -918,7 +918,7 @@ final class ProtocolRoundTripTest {
                 session.activate(CODE, PASSWORD.toCharArray());
                 assertEquals(DeviceStatus.ACTIVE, session.status());
                 fingerprint = session.fingerprint();
-                inbox(session).list();
+                operationsClient(session).list();
                 var previous = session.state().getKnowledgeFactorKeyEncrypted();
                 var salt = session.state().getKnowledgeFactorKeySalt();
                 session.changePassword(PASSWORD.toCharArray(), NEW_PASSWORD.toCharArray());
@@ -950,14 +950,14 @@ final class ProtocolRoundTripTest {
                 assertEquals(newFactor, reopened.state().getKnowledgeFactorKeyEncrypted());
                 assertEquals(newSalt, reopened.state().getKnowledgeFactorKeySalt());
                 assertEquals(DeviceStatus.ACTIVE, reopened.status());
-                var inbox = inbox(reopened);
-                var operation = inbox.list().getFirst();
+                var operationsClient = operationsClient(reopened);
+                var operation = operationsClient.list().getFirst();
                 assertEquals(1, tokenCalls, "The original possession token is still available");
-                inbox.approve(operation, NEW_PASSWORD.toCharArray());
+                operationsClient.approve(operation, NEW_PASSWORD.toCharArray());
                 assertEquals(3, signedCalls);
                 var config = keys.config();
                 var oldPassword =
-                        new Inbox(
+                        new OperationsClient(
                                 config.operationsUrl(),
                                 config.enrollmentUrl(),
                                 config.sdk(),
@@ -1109,7 +1109,7 @@ final class ProtocolRoundTripTest {
             try (var session = session()) {
                 session.activate(CODE, PASSWORD.toCharArray());
                 assertEquals(DeviceStatus.ACTIVE, session.status());
-                inbox(session).list(); // Provision and cache a valid token.
+                operationsClient(session).list(); // Provision and cache a valid token.
 
                 var calls = new ArrayList<String>();
                 Transport.Post reject =
@@ -1125,8 +1125,8 @@ final class ProtocolRoundTripTest {
                                             : "";
                             return new Transport.Reply(response, body.getBytes(UTF_8), Map.of());
                         };
-                var inbox =
-                        new Inbox(
+                var operationsClient =
+                        new OperationsClient(
                                 config.operationsUrl(),
                                 config.enrollmentUrl(),
                                 config.sdk(),
@@ -1135,12 +1135,13 @@ final class ProtocolRoundTripTest {
                                 reject,
                                 session.temporaryKeys());
 
-                assertThrows(Client.InboxAccessDenied.class, inbox::list);
+                assertThrows(Client.OperationsAccessDenied.class, operationsClient::list);
                 assertEquals(DeviceStatus.ACTIVE, session.status());
                 // The device is blocked between the status check and the replacement request.
-                assertThrows(Client.InboxAccessDenied.class, inbox::list);
+                assertThrows(Client.OperationsAccessDenied.class, operationsClient::list);
                 assertEquals(
-                        "error.token.unavailable", assertThrows(Failure.class, inbox::list).messageKey);
+                        "error.token.unavailable",
+                        assertThrows(Failure.class, operationsClient::list).messageKey);
                 assertEquals(
                         List.of(
                                 config.operationsUrl() + "/api/auth/token/app/operation/list",
@@ -1268,10 +1269,10 @@ final class ProtocolRoundTripTest {
                 this::handle);
     }
 
-    /** Creates an inbox sharing the session's registration, persistence and temporary keys. */
-    private Inbox inbox(CmdSession session) {
+    /** Creates a client sharing the session's registration, persistence and temporary keys. */
+    private OperationsClient operationsClient(CmdSession session) {
         var config = keys.config();
-        return new Inbox(
+        return new OperationsClient(
                 config.operationsUrl(),
                 config.enrollmentUrl(),
                 config.sdk(),
@@ -1520,7 +1521,7 @@ final class ProtocolRoundTripTest {
                                 DECODE.decode(header.getTokenDigest())));
         if (showWarnings) {
             var item =
-                    MobileTokenTest.warningOperation()
+                    OperationCodecTest.warningOperation()
                             .put("id", "request-1")
                             .put("data", "PAYMENT-1");
             return ("{\"status\":\"OK\",\"responseObject\":[" + item + "]}").getBytes(UTF_8);

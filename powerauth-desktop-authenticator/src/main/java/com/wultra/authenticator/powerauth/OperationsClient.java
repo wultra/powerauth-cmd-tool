@@ -21,7 +21,7 @@ import com.wultra.authenticator.core.Client;
 import com.wultra.authenticator.core.Failure;
 import com.wultra.authenticator.core.Operation;
 import com.wultra.authenticator.core.ProximityProof;
-import com.wultra.authenticator.core.Reason;
+import com.wultra.authenticator.core.RejectionReason;
 import com.wultra.authenticator.network.HttpTrace;
 import com.wultra.authenticator.network.Transport;
 import com.wultra.security.powerauth.crypto.lib.encryptor.model.EncryptedResponse;
@@ -53,14 +53,14 @@ import java.util.List;
 import java.util.function.Supplier;
 
 /**
- * Possession token for polling. Decisions authenticate the exact JSON submitted to Enrollment
- * Server.
+ * Lists pending operations with a possession token and submits authenticated approvals and
+ * rejections to the Mobile Token API.
  *
  * @author Petr Dvorak, petr@wultra.com
  */
-final class Inbox {
+final class OperationsClient {
     /**
-     * Saves mutations to the registration shared by CMD and the inbox.
+     * Saves changes to the registration shared by CMD and the operations client.
      *
      * @author Petr Dvorak, petr@wultra.com
      */
@@ -70,6 +70,7 @@ final class Inbox {
         void persist() throws IOException;
     }
 
+    // Keep the original field names so existing activation records retain their possession token.
     private static final String TOKEN_ID = "inboxTokenId";
     private static final String TOKEN_SECRET = "inboxTokenSecret";
     private final String base;
@@ -95,8 +96,8 @@ final class Inbox {
         tokenRejected = false;
     }
 
-    /** Creates an inbox with its own temporary key cache. */
-    Inbox(
+    /** Creates an operations client with its own temporary key cache. */
+    OperationsClient(
             String operations,
             String enrollment,
             SdkConfiguration sdk,
@@ -107,7 +108,7 @@ final class Inbox {
     }
 
     /** Shares the session's activation state and temporary keys between polling and decisions. */
-    Inbox(
+    OperationsClient(
             String operations,
             String enrollment,
             SdkConfiguration sdk,
@@ -195,7 +196,7 @@ final class Inbox {
      * Polls with the saved possession token, provisioning one when absent. After the first HTTP
      * 401, a later poll may replace the token once. A successful list response resets this limit.
      *
-     * @throws Client.InboxAccessDenied if the controller should check the activation status
+     * @throws Client.OperationsAccessDenied if the controller should check the activation status
      */
     List<Operation> list() throws Exception {
         var model = new VerifyTokenStepModel();
@@ -207,7 +208,7 @@ final class Inbox {
             } catch (Transport.HttpFailure failure) {
                 // Check the device without treating a failed creation as a rejected cached token.
                 // Keep provisioning suspended until the user explicitly requests a refresh.
-                if (accessDenied(failure)) throw new Client.InboxAccessDenied();
+                if (accessDenied(failure)) throw new Client.OperationsAccessDenied();
                 throw failure;
             }
         }
@@ -223,7 +224,7 @@ final class Inbox {
                             context.getRequestContext(),
                             bytes -> {
                                 Transport.success(bytes);
-                                return MobileToken.parse(bytes);
+                                return OperationCodec.parse(bytes);
                             });
             tokenRejected = false;
             return result;
@@ -238,7 +239,7 @@ final class Inbox {
             }
             // A forbidden or disallowed activation also warrants a status check, without
             // discarding a potentially valid token or triggering a password retry.
-            if (accessDenied(e)) throw new Client.InboxAccessDenied();
+            if (accessDenied(e)) throw new Client.OperationsAccessDenied();
             throw e;
         }
     }
@@ -261,7 +262,7 @@ final class Inbox {
         decide(
                 op,
                 "/operation/authorize",
-                MobileToken.approve(op),
+                OperationCodec.approve(op),
                 PowerAuthCodeType.POSSESSION_KNOWLEDGE,
                 password,
                 post);
@@ -277,7 +278,7 @@ final class Inbox {
         Instant sent = checkLink(op, password, proof, clock);
         byte[] body;
         try {
-            body = MobileToken.approveLinked(op, proof, sent);
+            body = OperationCodec.approveLinked(op, proof, sent);
         } catch (IllegalArgumentException | IllegalStateException expired) {
             throw new Failure("error.link.new");
         }
@@ -321,11 +322,11 @@ final class Inbox {
     }
 
     /** Authenticates a rejection and its reason with possession alone. */
-    void reject(Operation op, Reason reason) throws Exception {
+    void reject(Operation op, RejectionReason reason) throws Exception {
         decide(
                 op,
                 "/operation/cancel",
-                MobileToken.reject(op, reason),
+                OperationCodec.reject(op, reason),
                 PowerAuthCodeType.POSSESSION,
                 null,
                 post);

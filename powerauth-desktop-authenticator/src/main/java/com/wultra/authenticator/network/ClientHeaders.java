@@ -22,6 +22,7 @@ import com.sun.jna.platform.mac.SystemB;
 import com.sun.jna.platform.unix.LibCAPI.size_t;
 import com.wultra.authenticator.core.Distribution;
 
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 import java.util.Map;
@@ -35,14 +36,26 @@ import java.util.regex.Pattern;
  */
 public final class ClientHeaders {
     private static final Pattern VERSION = Pattern.compile("^\\d{1,5}(?:\\.\\d{1,5}){0,3}");
-    public static final String APP_VERSION =
-            version(ClientHeaders.class.getPackage().getImplementationVersion(), "0.1.30");
+    public static final String APP_VERSION = applicationVersion();
     private static final String DEVICE = device();
     private static volatile Map<String, String> headers =
             forLanguage("en", Distribution.DEFAULT_PACKAGE_ID);
 
     /** Keeps one header snapshot for all transports. */
     private ClientHeaders() {}
+
+    /** Classpath launches have no JAR manifest. Maven supplies the same version as a resource. */
+    private static String applicationVersion() {
+        var packaged = ClientHeaders.class.getPackage().getImplementationVersion();
+        if (packaged != null) return version(packaged, "unknown");
+        try (var input = ClientHeaders.class.getResourceAsStream("/desktop-version.txt")) {
+            if (input == null) return "unknown";
+            var value = new String(input.readAllBytes(), StandardCharsets.US_ASCII);
+            return version(value.strip(), "unknown");
+        } catch (IOException unavailable) {
+            return "unknown";
+        }
+    }
 
     /** Publish both values at once, so an in-flight request never mixes languages. */
     public static void setLanguage(String bcp47) {

@@ -22,7 +22,7 @@ import com.wultra.authenticator.core.DeviceStatus;
 import com.wultra.authenticator.core.KeyProtection;
 import com.wultra.authenticator.core.Operation;
 import com.wultra.authenticator.core.ProximityProof;
-import com.wultra.authenticator.core.Reason;
+import com.wultra.authenticator.core.RejectionReason;
 import com.wultra.authenticator.network.Transport;
 import com.wultra.authenticator.storage.Vault;
 
@@ -30,15 +30,15 @@ import java.io.IOException;
 import java.util.List;
 
 /**
- * Connects the controller to a PowerAuth 4 session and its inbox. Both share a registration vault
- * and temporary keys, so the controller serializes all access.
+ * Connects the controller to a PowerAuth 4 session and the operations client. Both share a
+ * registration vault and temporary keys, so the controller serializes all access.
  *
  * @author Petr Dvorak, petr@wultra.com
  */
 public final class PowerAuthClient implements Client {
     private final Vault vault;
     private final CmdSession session;
-    private final Inbox inbox;
+    private final OperationsClient operationsClient;
 
     /**
      * Opens the profile's vault and restores any saved registration. Closes the vault if session
@@ -52,8 +52,8 @@ public final class PowerAuthClient implements Client {
                         config.distribution().storageNamespace());
         try {
             session = new CmdSession(config, vault);
-            inbox =
-                    new Inbox(
+            operationsClient =
+                    new OperationsClient(
                             config.operationsUrl(),
                             config.enrollmentUrl(),
                             config.sdk(),
@@ -103,36 +103,36 @@ public final class PowerAuthClient implements Client {
         session.confirm(password);
     }
 
-    /** Allows the next inbox poll to retry token provisioning after an uncertain result. */
+    /** Allows the next poll to retry token provisioning after an uncertain result. */
     @Override
     public void manualRefresh() {
-        inbox.manualRefresh();
+        operationsClient.manualRefresh();
     }
 
     /** Flushes outstanding registration changes before polling for pending operations. */
     @Override
     public List<Operation> list() throws Exception {
         session.flushPendingSave();
-        return inbox.list();
+        return operationsClient.list();
     }
 
     /** {@inheritDoc} */
     @Override
     public void approve(Operation op, char[] password) throws Exception {
-        inbox.approve(op, password);
+        operationsClient.approve(op, password);
     }
 
     /** Uses the latest status check's server time once to timestamp the browser proof. */
     @Override
     public void approveLinked(Operation op, char[] password, ProximityProof proof)
             throws Exception {
-        inbox.approveLinked(op, password, proof, session.takeStatusTime());
+        operationsClient.approveLinked(op, password, proof, session.takeStatusTime());
     }
 
     /** {@inheritDoc} */
     @Override
-    public void reject(Operation op, Reason reason) throws Exception {
-        inbox.reject(op, reason);
+    public void reject(Operation op, RejectionReason reason) throws Exception {
+        operationsClient.reject(op, reason);
     }
 
     /** {@inheritDoc} */
@@ -141,18 +141,18 @@ public final class PowerAuthClient implements Client {
         session.changePassword(current, replacement);
     }
 
-    /** Clears inbox retry state after successful removal of the registration. */
+    /** Clears token retry state after successful removal of the registration. */
     @Override
     public void remove(char[] password) throws Exception {
         session.remove(password);
-        inbox.reset();
+        operationsClient.reset();
     }
 
-    /** Discards the local registration and the corresponding inbox retry state. */
+    /** Discards the local registration and the corresponding token retry state. */
     @Override
     public void reset() throws Exception {
         session.reset();
-        inbox.reset();
+        operationsClient.reset();
     }
 
     /** {@inheritDoc} */

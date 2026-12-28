@@ -25,7 +25,7 @@ import com.wultra.authenticator.core.Operation;
 import com.wultra.authenticator.core.Operation.Field;
 import com.wultra.authenticator.core.PreApproval;
 import com.wultra.authenticator.core.ProximityProof;
-import com.wultra.authenticator.core.Reason;
+import com.wultra.authenticator.core.RejectionReason;
 
 import org.junit.jupiter.api.Test;
 
@@ -42,7 +42,7 @@ import java.util.List;
  *
  * @author Petr Dvorak, petr@wultra.com
  */
-class MobileTokenTest {
+class OperationCodecTest {
     private static final JsonMapper JSON = JsonMapper.builder().build();
     private static final String DATA = " A1*A100EUR*Q123/0100**NČeská \"test\"\n ";
     private static final String TEMPLATE =
@@ -69,7 +69,7 @@ class MobileTokenTest {
 
     /** Decodes one payment through the production operation list parser. */
     private static Operation parse(ObjectNode op) throws IOException {
-        return MobileToken.parse(envelope(op.toString())).getFirst();
+        return OperationCodec.parse(envelope(op.toString())).getFirst();
     }
 
     /** Wraps supplied operation JSON in a successful Mobile Token list response. */
@@ -81,7 +81,7 @@ class MobileTokenTest {
     @Test
     void parsesPendingAndSendsUnmodifiedOriginalData() throws Exception {
         var items =
-                MobileToken.parse(
+                OperationCodec.parse(
                         envelope(
                                 TEMPLATE.replace("\"id\":", "\"data\":\"fixture\",\"id\":")
                                         + ",{\"status\":\"APPROVED\"}"));
@@ -94,13 +94,14 @@ class MobileTokenTest {
         assertEquals(Instant.parse("2026-12-24T10:00:00Z"), op.expires());
         var exact = parse(operation());
         assertEquals(DATA, exact.data());
-        var authorization = JSON.readTree(MobileToken.approve(exact)).path("requestObject");
+        var authorization = JSON.readTree(OperationCodec.approve(exact)).path("requestObject");
         assertEquals(2, authorization.size());
         assertEquals("op-1", authorization.path("id").stringValue());
         assertEquals(DATA, authorization.path("data").stringValue());
         assertEquals(
                 "{\"requestObject\":{\"id\":\"op-1\",\"reason\":\"UNEXPECTED_OPERATION\"}}",
-                new String(MobileToken.reject(exact, Reason.UNEXPECTED_OPERATION), UTF_8));
+                new String(
+                        OperationCodec.reject(exact, RejectionReason.UNEXPECTED_OPERATION), UTF_8));
     }
 
     /** Verifies that server labels resembling local translations retain their origin. */
@@ -162,7 +163,7 @@ class MobileTokenTest {
                 new Field("Exchange", "1 EUR → 25 CZK", false, Field.Kind.VARIABLE_RATE),
                 variable.fields().getFirst());
         assertNotEquals(fixed, variable);
-        assertArrayEquals(MobileToken.approve(fixed), MobileToken.approve(variable));
+        assertArrayEquals(OperationCodec.approve(fixed), OperationCodec.approve(variable));
     }
 
     /** Checks when incomplete proximity instructions need a locally supplied label. */
@@ -200,8 +201,8 @@ class MobileTokenTest {
         var restricted = parse(item);
         assertFalse(restricted.canApprove());
         assertFalse(restricted.linkEligible());
-        assertThrows(IllegalArgumentException.class, () -> MobileToken.approve(restricted));
-        assertDoesNotThrow(() -> MobileToken.reject(restricted, Reason.UNKNOWN));
+        assertThrows(IllegalArgumentException.class, () -> OperationCodec.approve(restricted));
+        assertDoesNotThrow(() -> OperationCodec.reject(restricted, RejectionReason.UNKNOWN));
         item.putObject("allowedSignatureType")
                 .put("type", "1FA")
                 .putArray("variants")
@@ -227,8 +228,9 @@ class MobileTokenTest {
             assertEquals(item == single, op.linkEligible());
             assertTrue(op.restriction().contains(item == multiple ? "warning" : "proximity"));
             assertFalse(op.canApprove());
-            assertThrows(IllegalArgumentException.class, () -> MobileToken.approve(op));
-            assertDoesNotThrow(() -> MobileToken.reject(op, Reason.UNEXPECTED_OPERATION));
+            assertThrows(IllegalArgumentException.class, () -> OperationCodec.approve(op));
+            assertDoesNotThrow(
+                    () -> OperationCodec.reject(op, RejectionReason.UNEXPECTED_OPERATION));
         }
     }
 
@@ -395,10 +397,10 @@ class MobileTokenTest {
         assertEquals(
                 new Operation.Field("Scan the code", "Verify proximity.", true),
                 op.fields().getLast());
-        assertThrows(IllegalArgumentException.class, () -> MobileToken.approve(op));
+        assertThrows(IllegalArgumentException.class, () -> OperationCodec.approve(op));
         try (var proof = new ProximityProof(op.id(), "00123456")) {
             var body =
-                    JSON.readTree(MobileToken.approveLinked(op, proof, Instant.now()))
+                    JSON.readTree(OperationCodec.approveLinked(op, proof, Instant.now()))
                             .path("requestObject");
             assertEquals("A1*A123.45EUR*IEXAMPLE", body.path("data").stringValue());
             assertEquals("00123456", body.at("/proximityCheck/otp").stringValue());
@@ -478,7 +480,7 @@ class MobileTokenTest {
         assertFalse(op.canApprove());
         assertFalse(op.linkEligible());
         assertTrue(op.restriction().startsWith("restriction."));
-        assertDoesNotThrow(() -> MobileToken.reject(op, Reason.UNKNOWN));
+        assertDoesNotThrow(() -> OperationCodec.reject(op, RejectionReason.UNKNOWN));
     }
 
     /**
@@ -493,14 +495,14 @@ class MobileTokenTest {
             assertTrue(op.canApprove());
             assertTrue(op.linkEligible());
             assertFalse(
-                    JSON.readTree(MobileToken.approve(op))
+                    JSON.readTree(OperationCodec.approve(op))
                             .path("requestObject")
                             .has("proximityCheck"));
             try (var proof = new ProximityProof("op-1", "00123456");
                     var wrong = new ProximityProof("op-2", "00123456")) {
                 var now = Instant.now();
                 var body =
-                        JSON.readTree(MobileToken.approveLinked(op, proof, now))
+                        JSON.readTree(OperationCodec.approveLinked(op, proof, now))
                                 .path("requestObject");
                 assertEquals("op-1", body.path("id").stringValue());
                 assertEquals(DATA, body.path("data").stringValue());
@@ -508,7 +510,7 @@ class MobileTokenTest {
                 assertEquals("00123456", body.at("/proximityCheck/otp").stringValue());
                 assertThrows(
                         IllegalArgumentException.class,
-                        () -> MobileToken.approveLinked(op, wrong, now));
+                        () -> OperationCodec.approveLinked(op, wrong, now));
             }
         }
     }
@@ -528,7 +530,7 @@ class MobileTokenTest {
         try (var proof = new ProximityProof("op-1", "00123456");
                 var wrong = new ProximityProof("op-2", "00123456")) {
             var body =
-                    JSON.readTree(MobileToken.approveLinked(linked, proof, now))
+                    JSON.readTree(OperationCodec.approveLinked(linked, proof, now))
                             .path("requestObject");
             assertEquals(DATA, body.path("data").stringValue());
             assertEquals("op-1", body.path("id").stringValue());
@@ -539,12 +541,12 @@ class MobileTokenTest {
             assertFalse(Instant.parse(check.path("timestampReceived").stringValue()).isAfter(now));
             assertThrows(
                     IllegalArgumentException.class,
-                    () -> MobileToken.approveLinked(blocked, proof, now));
+                    () -> OperationCodec.approveLinked(blocked, proof, now));
             assertThrows(
                     IllegalArgumentException.class,
-                    () -> MobileToken.approveLinked(linked, wrong, now));
+                    () -> OperationCodec.approveLinked(linked, wrong, now));
             assertFalse(
-                    JSON.readTree(MobileToken.reject(linked, Reason.UNKNOWN))
+                    JSON.readTree(OperationCodec.reject(linked, RejectionReason.UNKNOWN))
                             .path("requestObject")
                             .has("proximityCheck"));
         }
@@ -574,15 +576,15 @@ class MobileTokenTest {
     /** Rejects malformed envelopes, ambiguous fields and duplicate pending operations. */
     @Test
     void rejectsMalformedAmbiguousOrDuplicateResponses() throws Exception {
-        assertTrue(MobileToken.parse(envelope("")).isEmpty());
+        assertTrue(OperationCodec.parse(envelope("")).isEmpty());
         String item = operation().toString();
-        assertThrows(IOException.class, () -> MobileToken.parse(envelope(item + "," + item)));
+        assertThrows(IOException.class, () -> OperationCodec.parse(envelope(item + "," + item)));
         assertThrows(
                 IOException.class,
-                () -> MobileToken.parse(envelope("{\"id\":\"x\",\"id\":\"y\"}")));
-        assertThrows(IOException.class, () -> MobileToken.parse("{}".getBytes(UTF_8)));
-        assertThrows(IOException.class, () -> MobileToken.parse(new byte[0]));
-        assertThrows(IOException.class, () -> MobileToken.parse("invalid".getBytes(UTF_8)));
+                () -> OperationCodec.parse(envelope("{\"id\":\"x\",\"id\":\"y\"}")));
+        assertThrows(IOException.class, () -> OperationCodec.parse("{}".getBytes(UTF_8)));
+        assertThrows(IOException.class, () -> OperationCodec.parse(new byte[0]));
+        assertThrows(IOException.class, () -> OperationCodec.parse("invalid".getBytes(UTF_8)));
         assertThrows(IOException.class, () -> parse(operation().put("data", 42)));
         assertThrows(IOException.class, () -> parse(operation().put("id", "")));
         assertThrows(

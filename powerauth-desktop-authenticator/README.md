@@ -62,7 +62,7 @@ The header and password dialog show the last verified attempt count. After an ex
 
 ![Warning with countdown](docs/pre-approval.png)
 ![Approval retry with two attempts remaining](docs/approval.png)
-![Operation result above the inbox](docs/operation-toast.png)
+![Operation result above the list of pending operations](docs/operation-toast.png)
 ![Changing a password](docs/password-change.png)
 ![Confirming removal](docs/remove.png)
 ![Local recovery on a blocked device](docs/blocked.png)
@@ -71,7 +71,7 @@ The header and password dialog show the last verified attempt count. After an ex
 
 ### Automatic refresh and recovery
 
-Startup and **Refresh** check registration first, then load the inbox for an active device. Automatic refresh runs one poll at a time. Set the delay after each successful poll in the deployment profile using whole seconds from 1 to 3600.
+Startup and **Refresh** check registration first, then load pending operations for an active device. Automatic refresh runs one poll at a time. Set the delay after each successful poll in the deployment profile using whole seconds from 1 to 3600.
 
 | Registration state | Automatic request | Setting | Default |
 | --- | --- | --- | --- |
@@ -80,13 +80,13 @@ Startup and **Refresh** check registration first, then load the inbox for an act
 | Active | Operations only | `operationsSeconds` | 3 s |
 | Blocked | Status | `blockedSeconds` | 15 s |
 
-An automatic poll checks registration once if listing operations or creating a token returns HTTP 401, HTTP 403, or HTTP 400 with `INVALID_ACTIVATION`. Only a 401 from the list can discard the cached token, once until a list succeeds. If token creation fails, use **Refresh** to allow a new attempt. After a failed status check, the app verifies registration before fetching the inbox again. During recovery the app disables decisions and retries refresh after 3, 6, 12, 24, 48 and then 60 seconds.
+An automatic poll checks registration once if listing operations or creating a token returns HTTP 401, HTTP 403, or HTTP 400 with `INVALID_ACTIVATION`. Only a 401 from the list can discard the cached token, once until a list succeeds. If token creation fails, use **Refresh** to allow a new attempt. After a failed status check, the app verifies registration before fetching operations again. During recovery the app disables decisions and retries refresh after 3, 6, 12, 24, 48 and then 60 seconds.
 
-A verified block or removal clears the inbox and browser proof. A blocked device keeps checking for an unblock. With a new code, choose **Start new activation… → Remove locally**. The app checks that the device is still blocked before forgetting the local record. The server registration remains. For a removed device choose **Activate again**.
+A verified block or removal clears the operation list and browser proof. A blocked device keeps checking for an unblock. With a new code, choose **Start new activation… → Remove locally**. The app checks that the device is still blocked before forgetting the local record. The server registration remains. For a removed device choose **Activate again**.
 
 ### Desktop badges and notifications
 
-The first inbox refresh sets the count silently. Later refreshes notify once if new operation IDs appear. Alerts contain no transaction details. Keep the app running, even if minimized.
+The first successful poll sets the operation count silently. Later refreshes notify once if new operation IDs appear. Alerts contain no transaction details. Keep the app running, even if minimized.
 
 | Platform | Pending count | New operation |
 | --- | --- | --- |
@@ -143,7 +143,7 @@ Use the [customer build guide](BRANDING.md#build-and-package) for package identi
 
 If a local write fails, closing the app retries the save without repeating a server request. If the retry fails, choose **Keep open**, restore storage access and select **Refresh**. **Quit without saving** can lose the activation or the latest password change.
 
-The app encrypts `activation.bin`, including the inbox token, using AES-GCM with a random 256-bit key. At setup it tests hardware protection first, then an independent OS-protected key if needed. An amber triangle beside the environment indicates OS fallback. Setup stops if both providers fail.
+The app encrypts `activation.bin`, including the possession token for polling, using AES-GCM with a random 256-bit key. At setup it tests hardware protection first, then an independent OS-protected key if needed. An amber triangle beside the environment indicates OS fallback. Setup stops if both providers fail.
 
 | Platform | Preferred protection | OS fallback | Default data directory |
 | --- | --- | --- | --- |
@@ -169,10 +169,10 @@ After [Quick start](#quick-start), keep the Maven build outputs available and ru
 Use JDK 21 and Xcode Command Line Tools on Apple silicon. Move any existing target bundle aside first.
 
 ```sh
-MAC_BUILD_NUMBER=130 ./packaging/macos.sh --browser-links
+./packaging/macos.sh --browser-links
 ```
 
-The script creates `target/Wultra Authenticator.app` with an ad hoc signature for local testing. Omit `--browser-links` to skip registering the scheme.
+The script creates `target/Wultra Authenticator.app` with an ad hoc signature for local testing. The displayed version comes from the JAR. Set `MAC_BUILD_NUMBER` to override the macOS build number. Omit `--browser-links` to skip registering the scheme.
 
 ### Package Windows and Linux
 
@@ -201,7 +201,7 @@ Windows and Linux installers handle registration and removal. Unregister any ear
 
 1. Open a pending test operation. Complete any warnings before requesting a fresh code if time is short.
 2. Open [browser-link.html](examples/browser-link.html) locally on the same computer. Enter the operation ID and a fresh 6–8 digit proximity OTP from your authenticated test backend. Preserve leading zeros. Never enter your PIN on the page.
-3. Open the link. The app refreshes the inbox and selects the matching operation. Verify the details and approve explicitly in the app. A link alone never submits a decision.
+3. Open the link. The app refreshes the operation list and selects the matching operation. Verify the details and approve explicitly in the app. A link alone never submits a decision.
 
 The default format is `wultra-authenticator://operation?oid=demo-operation-001&potp=00123456`. Pass exactly one `oid` (1–512 ASCII letters, digits or `._~-`) and one `potp`. The app holds one code for up to 30 seconds from receipt. Expiry, cancellation, a changed operation, a failed refresh or an approval attempt requires a fresh link. Only the server can validate the OTP.
 

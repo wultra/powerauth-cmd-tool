@@ -4,7 +4,7 @@ Use the [quick start](README.md#quick-start) to run the client. This guide cover
 
 ## Build from source
 
-Use JDK 21 and Maven 3.9. Run from the **CMD repository root**. The parent manages the library version. The [desktop POM](pom.xml) keeps `desktop.version` separate for the manifest, request headers and installers. Maven skips deployment of the desktop artifact.
+Use JDK 21 and Maven 3.9. Run from the **CMD repository root**. The [desktop POM](pom.xml) takes the numeric part of the reactor version for the JAR manifest, request headers and installers. For a separate desktop release, pass `-Ddesktop.version=X.Y.Z` to Maven. Maven skips deployment of the desktop artifact.
 
 ```sh
 mvn -pl powerauth-desktop-authenticator -am clean verify
@@ -37,11 +37,11 @@ Start at [Authenticator](src/main/java/com/wultra/authenticator/Authenticator.ja
 | `core` | One worker owns the session. Polls, retries and decisions respect the current registration and operation | `WorkflowTest` |
 | `ui` | Swing renders snapshots. A stale selection or dialog cannot redirect a decision | `DesktopViewTest`, `OperationsPaneTest` |
 | `branding` | Names, colors, assets and localized support resources load from the intended build | `BundledResourcesTest`, `BrandTextTest` |
-| `powerauth` | CMD steps, server model mapping, token reuse and signed requests preserve the original operation data | `ProtocolRoundTripTest`, `InboxTest` |
+| `powerauth` | CMD steps, server model mapping, token reuse and signed requests preserve the original operation data | `ProtocolRoundTripTest`, `OperationsClientTest` |
 | `network` | Requests use validated endpoints, response limits and scoped diagnostics | `TransportTest`, `CmdHttpObserverTest` |
 | `storage` | Keys remain bound to the profile. The advanced counter is persisted before a signed decision | `HardwareVaultTest`, `CmdSessionTest` |
 | `links` | URI validation, cold start and handoff preserve one short-lived proof | `OperationLinksTest`, `PortableLinksTest` |
-| `desktop` | Native appearance, badges and notifications observe the inbox without issuing decisions | `DesktopAlertsTest` |
+| `desktop` | Native appearance, badges and notifications observe pending operations without issuing decisions | `DesktopAlertsTest` |
 | `diagnostics` | Capture starts off. Console and viewer permissions remain independent | `DiagnosticsTest`, `DebugPolicyTest` |
 
 ### PowerAuth CMD integration

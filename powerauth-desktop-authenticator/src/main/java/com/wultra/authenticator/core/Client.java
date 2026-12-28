@@ -55,13 +55,13 @@ public interface Client extends AutoCloseable {
     default void manualRefresh() {}
 
     /**
-     * A list denial can indicate a blocked device or a rejected possession token.
+     * An access denial during token creation or listing can indicate a blocked device.
      *
      * @author Petr Dvorak, petr@wultra.com
      */
-    final class InboxAccessDenied extends Failure {
-        /** Reports a list denial that warrants checking activation status. */
-        public InboxAccessDenied() {
+    final class OperationsAccessDenied extends Failure {
+        /** Signals that polling failed and the activation status needs checking. */
+        public OperationsAccessDenied() {
             super("error.auth.device");
         }
     }
@@ -82,7 +82,7 @@ public interface Client extends AutoCloseable {
     }
 
     /** Sends the selected rejection reason without requesting a password. */
-    void reject(Operation operation, Reason reason) throws Exception;
+    void reject(Operation operation, RejectionReason reason) throws Exception;
 
     /**
      * Authenticates with the current password and protects the credentials with its replacement.

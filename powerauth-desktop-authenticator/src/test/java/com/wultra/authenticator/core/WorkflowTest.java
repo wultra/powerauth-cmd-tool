@@ -387,8 +387,7 @@ class WorkflowTest {
     }
 
     /**
-     * Verifies that an active inbox uses its own polling interval even with a shorter status
-     * interval.
+     * Verifies the operation polling interval even with a shorter status interval.
      */
     @Test
     void activePollOnlyFetchesOperationsEvenWhenTheStatusIntervalIsShorter() throws Exception {
@@ -399,7 +398,7 @@ class WorkflowTest {
         assertEquals(List.of("status", "list", "list"), service.calls);
     }
 
-    /** Checks that a denied poll detects blocking once and resumes inbox polling after recovery. */
+    /** Checks that a denied poll detects blocking once and resumes polling after recovery. */
     @Test
     void deniedPollChecksStatusOnceThenBlockedPollingCanRecover() throws Exception {
         start(DeviceStatus.ACTIVE, Page.ACTIVE, new Controller.Intervals(300, 300, 1, 1), false);
@@ -418,7 +417,7 @@ class WorkflowTest {
 
     /** Drops pending items and the retained proof when a denied list request reveals removal. */
     @Test
-    void deniedPollForRemovedDeviceDropsInboxAndLink() throws Exception {
+    void deniedPollForRemovedDeviceClearsOperationsAndLink() throws Exception {
         service.offer = List.of(LINKED);
         start(DeviceStatus.ACTIVE, Page.ACTIVE, 1, true);
         var proof = new ProximityProof(LINKED.id(), "00123456");
@@ -432,7 +431,7 @@ class WorkflowTest {
         assertEquals(List.of("list", "status"), service.calls);
     }
 
-    /** Verifies that an active device backs off after denial and retries the inbox alone. */
+    /** Checks that an active device backs off after denial and retries only the list. */
     @Test
     void denialOnActiveDeviceBacksOffAndRetriesJustTheList() throws Exception {
         start(DeviceStatus.ACTIVE, Page.ACTIVE, 1);
@@ -451,7 +450,7 @@ class WorkflowTest {
 
     /** Requires a successful status check before polling again after a failed denial follow-up. */
     @Test
-    void failedFollowUpCheckMustRecoverBeforeAnotherInboxRequest() throws Exception {
+    void failedFollowUpCheckMustRecoverBeforeAnotherOperationPoll() throws Exception {
         start(DeviceStatus.ACTIVE, Page.ACTIVE, 1);
         service.calls.clear();
         service.statusFailure = new Failure("error.network.unavailable", true);
@@ -475,9 +474,9 @@ class WorkflowTest {
         assertEquals(List.of("status", "list"), service.calls);
     }
 
-    /** Skips the inbox and clears stale operations when manual refresh detects removal. */
+    /** Skips polling and clears stale operations when manual refresh detects removal. */
     @Test
-    void manualInboxRefreshClearsRemovedActivationWithoutCallingTheListEndpoint() throws Exception {
+    void manualRefreshClearsRemovedActivationWithoutCallingTheListEndpoint() throws Exception {
         start(DeviceStatus.ACTIVE, Page.ACTIVE, 300);
         service.status = DeviceStatus.REMOVED;
         controller.refresh();
@@ -549,11 +548,11 @@ class WorkflowTest {
     }
 
     /**
-     * Verifies that a registration immediately reported active loads the inbox without a second
+     * Verifies that an active registration loads pending operations without a second
      * status call.
      */
     @Test
-    void alreadyActiveSetupLoadsInboxWithOneFreshStatusCheck() throws Exception {
+    void alreadyActiveSetupLoadsOperationsWithOneFreshStatusCheck() throws Exception {
         service.afterSetup = DeviceStatus.ACTIVE;
         start(DeviceStatus.UNACTIVATED, Page.WELCOME, 300);
         controller.activate(CODE, PASS.toCharArray(), PASS.toCharArray());
@@ -572,28 +571,28 @@ class WorkflowTest {
         assertEquals(service.offer, updated.operations());
         assertEquals(0, service.approvals);
         service.offer = List.of();
-        controller.reject(updated.operations().getFirst(), Reason.INCORRECT_DATA);
+        controller.reject(updated.operations().getFirst(), RejectionReason.INCORRECT_DATA);
         await(s -> s.error() && s.operations().isEmpty());
         assertNull(service.reason);
     }
 
-    /** Blocks further decisions after a failed refresh until the inbox is verified again. */
+    /** Blocks further decisions after a failed refresh until operations are verified again. */
     @Test
     void failedRefreshSuspendsDecisionsUntilRecovery() throws Exception {
         start(DeviceStatus.ACTIVE, Page.ACTIVE, 300);
         service.unreachable = true;
         controller.approve(ORIGINAL, PASS.toCharArray(), 0, null);
         await(State::offline);
-        controller.reject(ORIGINAL, Reason.UNKNOWN);
+        controller.reject(ORIGINAL, RejectionReason.UNKNOWN);
         await(s -> s.offline() && s.error());
         assertEquals(0, service.approvals);
         assertNull(service.reason);
         service.unreachable = false;
         controller.refresh();
         await(s -> !s.offline() && !s.error());
-        controller.reject(ORIGINAL, Reason.UNEXPECTED_OPERATION);
+        controller.reject(ORIGINAL, RejectionReason.UNEXPECTED_OPERATION);
         await(s -> s.operations().isEmpty());
-        assertEquals(Reason.UNEXPECTED_OPERATION, service.reason);
+        assertEquals(RejectionReason.UNEXPECTED_OPERATION, service.reason);
     }
 
     private static final Operation LINKED =
@@ -629,7 +628,7 @@ class WorkflowTest {
     }
 
     /**
-     * Starts a link-enabled inbox containing direct, proximity-required and unsupported payments.
+     * Starts a session with direct, proximity-required and unsupported payments.
      */
     private void startLinks() throws Exception {
         service.offer = List.of(ORIGINAL, LINKED, BLOCKED);
@@ -800,7 +799,7 @@ class WorkflowTest {
         start(DeviceStatus.ACTIVE, Page.ACTIVE, 1);
         controller.approve(ORIGINAL, "wrong".toCharArray(), 0, null);
         var denial = await(s -> s.retry() != null);
-        // Cancelling an ordinary PIN dialog is local. The next inbox poll must be clean.
+        // Cancelling an ordinary PIN dialog is local. The next operation poll must be clean.
         var polled = await(s -> s.lastSync().isAfter(denial.lastSync()));
         assertNull(polled.retry());
         assertEquals("", polled.notice());
@@ -1136,7 +1135,7 @@ class WorkflowTest {
     }
 
     /**
-     * Checks that the last failed attempt leads to the blocked page without another inbox request.
+     * Checks that the last failed attempt leads to the blocked page without another poll.
      */
     @Test
     void finalWrongPasswordBlocksDeviceWithoutAnotherListRequestOrRetry() throws Exception {
@@ -1186,9 +1185,9 @@ class WorkflowTest {
         assertEquals(1, service.approvals);
     }
 
-    /** Withholds both retry and the previous attempt count when the inbox cannot be reverified. */
+    /** Withholds retry and the attempt count when pending operations cannot be rechecked. */
     @Test
-    void unreachableInboxAfterDenialSuppressesRetryAndStaleAttemptCount() throws Exception {
+    void failedOperationPollAfterDenialSuppressesRetryAndStaleAttemptCount() throws Exception {
         service.attempts = 3;
         service.afterDenial = () -> service.unreachable = true;
         start(DeviceStatus.ACTIVE, Page.ACTIVE, 300);
@@ -1339,14 +1338,14 @@ class WorkflowTest {
         service.unreachable = false;
         controller.refresh();
         assertFalse(await(s -> !s.offline()).canApprove(LINKED));
-        controller.reject(LINKED, Reason.UNKNOWN);
+        controller.reject(LINKED, RejectionReason.UNKNOWN);
         await(s -> s.operations().isEmpty());
-        assertEquals(Reason.UNKNOWN, service.reason);
+        assertEquals(RejectionReason.UNKNOWN, service.reason);
         assertEquals(0, service.approvals);
     }
 
     /**
-     * Simulates activation, inbox and credential transitions while recording the order of service
+     * Simulates activation, operation and credential changes while recording the order of service
      * calls.
      *
      * @author Petr Dvorak, petr@wultra.com
@@ -1375,7 +1374,7 @@ class WorkflowTest {
         String expectedOtp = "00123456";
         boolean denied;
         Operation linkedApproval;
-        Reason reason;
+        RejectionReason reason;
 
         /**
          * Records the status check and applies the configured failure or transition before
@@ -1397,7 +1396,7 @@ class WorkflowTest {
             calls.add("list");
             listCalls++;
             if (denyList || status == DeviceStatus.BLOCKED || status == DeviceStatus.REMOVED) {
-                throw new InboxAccessDenied();
+                throw new OperationsAccessDenied();
             }
             if (unreachable) throw new Failure("error.network.unavailable", true);
             return offer;
@@ -1432,7 +1431,7 @@ class WorkflowTest {
         }
 
         /**
-         * Verifies the payment is still offered and records which inbox check preceded approval.
+         * Verifies the payment is still offered and records which list request preceded approval.
          */
         public void approve(Operation op, char[] password) throws Failure {
             assertTrue(offer.contains(op));
@@ -1467,8 +1466,8 @@ class WorkflowTest {
             approve(op, password);
         }
 
-        /** Records the selected rejection reason and empties the simulated inbox. */
-        public void reject(Operation op, Reason reason) {
+        /** Records the selected rejection reason and clears the simulated list. */
+        public void reject(Operation op, RejectionReason reason) {
             this.reason = reason;
             offer = List.of();
         }

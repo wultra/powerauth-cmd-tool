@@ -83,7 +83,7 @@ final class MacNotifications implements Notifications {
     // Preserve event order, including a clear while the bridge is still loading.
     private CompletableFuture<Void> delivery;
 
-    /** Requests permission once after the first successful inbox refresh. */
+    /** Requests permission once after the first successful operation poll. */
     @Override
     public void prepare() {
         if (delivery != null) return;

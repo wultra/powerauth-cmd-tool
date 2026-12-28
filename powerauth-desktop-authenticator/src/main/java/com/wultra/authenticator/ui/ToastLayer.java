@@ -121,7 +121,7 @@ final class ToastLayer extends JLayeredPane {
 
         int textWidth =
                 message.getFontMetrics(message.getFont()).stringWidth(message.getText()) + 4;
-        // Allow extra width for long recovery instructions so they clear the inbox headings.
+        // Allow extra width for long recovery instructions so they clear the panel headings.
         int limit = textWidth > 800 ? 600 : 420;
         textWidth = Math.max(1, Math.min(textWidth, Math.min(limit, getWidth() - 144)));
         // DesktopStyle.text measures wrapped height using the width of its immediate parent.

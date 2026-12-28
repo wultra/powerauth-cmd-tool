@@ -22,7 +22,7 @@ import static com.wultra.authenticator.ui.I18n.tr;
 import static com.wultra.authenticator.ui.Tone.*;
 
 import com.wultra.authenticator.core.Operation;
-import com.wultra.authenticator.core.Reason;
+import com.wultra.authenticator.core.RejectionReason;
 import com.wultra.authenticator.core.Ui.State;
 
 import java.awt.*;
@@ -48,7 +48,7 @@ final class RejectionDialog extends AppDialog {
             Operation op,
             String phone,
             DecisionPrompt binding,
-            Consumer<Reason> submitReason) {
+            Consumer<RejectionReason> submitReason) {
         super(owner, tr("rejection.title"), Dialog.ModalityType.APPLICATION_MODAL);
         this.binding = binding;
         setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
@@ -73,7 +73,7 @@ final class RejectionDialog extends AppDialog {
                         () -> {
                             if (!isShowing()) return;
                             dispose();
-                            submitReason.accept((Reason) reasons.getSelectedItem());
+                            submitReason.accept((RejectionReason) reasons.getSelectedItem());
                         });
         JPanel buttons = panel(new BorderLayout());
         buttons.add(row(cancel, Box.createHorizontalStrut(10), submit), BorderLayout.EAST);
@@ -99,15 +99,15 @@ final class RejectionDialog extends AppDialog {
     }
 
     /** Creates the localized reason selector with the neutral reason selected by default. */
-    static JComboBox<Reason> reasonSelector() {
-        JComboBox<Reason> reasons = new JComboBox<>(Reason.values());
+    static JComboBox<RejectionReason> reasonSelector() {
+        JComboBox<RejectionReason> reasons = new JComboBox<>(RejectionReason.values());
         SelectorUI.install(reasons, SelectorUI.Style.FORM, RejectionDialog::rejectionLabel);
-        reasons.setSelectedItem(Reason.UNKNOWN);
+        reasons.setSelectedItem(RejectionReason.UNKNOWN);
         return reasons;
     }
 
     /** Maps a protocol reason to its user-facing label. */
-    static String rejectionLabel(Reason reason) {
+    static String rejectionLabel(RejectionReason reason) {
         return switch (reason) {
             case INCORRECT_DATA -> tr("reason.incorrect");
             case UNEXPECTED_OPERATION -> tr("reason.unexpected");

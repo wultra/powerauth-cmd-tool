@@ -22,7 +22,7 @@ package com.wultra.authenticator.core;
  *
  * @author Petr Dvorak, petr@wultra.com
  */
-public enum Reason {
+public enum RejectionReason {
     INCORRECT_DATA,
     UNEXPECTED_OPERATION,
     UNKNOWN

@@ -17,7 +17,7 @@
 
 /**
  * Applies native window appearance and updates desktop badges and notifications. The notification
- * adapter compares successful inbox snapshots and keeps transaction details out of system alerts.
+ * adapter compares operation lists and keeps transaction details out of system alerts.
  *
  * @author Petr Dvorak, petr@wultra.com
  */

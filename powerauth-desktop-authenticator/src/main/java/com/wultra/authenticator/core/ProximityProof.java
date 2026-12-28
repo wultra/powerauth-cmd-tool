@@ -58,7 +58,7 @@ public final class ProximityProof implements AutoCloseable {
         this.digits = otp.toCharArray();
     }
 
-    /** Returns the untrusted identifier to match against the pending inbox. */
+    /** Returns the untrusted identifier to match against pending operations. */
     public String operationId() {
         return operationId;
     }

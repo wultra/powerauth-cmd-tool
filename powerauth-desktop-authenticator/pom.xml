@@ -32,8 +32,8 @@
 
     <properties>
         <java.version>21</java.version>
-        <!-- Maven coordinates follow the reactor. Desktop installers require a numeric version. -->
-        <desktop.version>0.1.30</desktop.version>
+        <!-- Override for an independently versioned desktop distribution. -->
+        <desktop.version>${project.version}</desktop.version>
         <config.dir>${project.basedir}/src/main/resources</config.dir>
         <distribution.dir>${project.basedir}/src/main/resources</distribution.dir>
         <branding.dir>${project.basedir}/examples/wultra</branding.dir>
@@ -68,6 +68,14 @@
     <build>
         <finalName>wultra-authenticator</finalName>
         <resources>
+            <!-- Only filter the version file. Preserve all customer and localization data. -->
+            <resource>
+                <directory>src/main/resources</directory>
+                <filtering>true</filtering>
+                <includes>
+                    <include>desktop-version.txt</include>
+                </includes>
+            </resource>
             <resource>
                 <directory>${project.basedir}/..</directory>
                 <targetPath>META-INF</targetPath>
@@ -119,6 +127,28 @@
             </resource>
         </resources>
         <plugins>
+            <!-- Native installers require a numeric version, including for snapshot builds. -->
+            <plugin>
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>build-helper-maven-plugin</artifactId>
+                <version>3.5.0</version>
+                <executions>
+                    <execution>
+                        <id>desktop-release-version</id>
+                        <phase>initialize</phase>
+                        <goals>
+                            <goal>regex-property</goal>
+                        </goals>
+                        <configuration>
+                            <name>desktop.release</name>
+                            <value>${desktop.version}</value>
+                            <regex>^([0-9]{1,5}\.[0-9]{1,5}\.[0-9]{1,5})(?:-[A-Za-z0-9.-]+)?$</regex>
+                            <replacement>$1</replacement>
+                            <failIfNoMatch>true</failIfNoMatch>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-resources-plugin</artifactId>
@@ -139,6 +169,7 @@
                     <systemPropertyVariables>
                         <java.awt.headless>true</java.awt.headless>
                         <config.dir>${config.dir}</config.dir>
+                        <expectedDesktopVersion>${desktop.version}</expectedDesktopVersion>
                     </systemPropertyVariables>
                 </configuration>
             </plugin>
@@ -164,7 +195,7 @@
                         </manifest>
                         <manifestEntries>
                             <Implementation-Title>Wultra Authenticator</Implementation-Title>
-                            <Implementation-Version>${desktop.version}</Implementation-Version>
+                            <Implementation-Version>${desktop.release}</Implementation-Version>
                         </manifestEntries>
                     </archive>
                 </configuration>

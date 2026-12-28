@@ -91,7 +91,7 @@ public final class DesktopView implements Ui {
     private boolean confirmingReset;
     private boolean activating;
 
-    private OperationsPane inbox;
+    private OperationsPane operationsPane;
     private final Timer expiry = new Timer(1000, e -> checkExpiry());
     private final boolean withWindow;
     private JFrame frame;
@@ -142,7 +142,7 @@ public final class DesktopView implements Ui {
         activate = button("", Kind.PRIMARY, this::submitActivation);
         confirm = button("", Kind.PRIMARY, this::submitConfirmation);
         reset = button("", Kind.SECONDARY, actions::reset);
-        inbox = new OperationsPane(this::ask, features);
+        operationsPane = new OperationsPane(this::ask, features);
         bg(root, BG);
         root.setPreferredSize(new Dimension(940, 690));
         debug = DEBUG_ENABLED && showDebugControl ? new DebugWindow() : null;
@@ -315,7 +315,7 @@ public final class DesktopView implements Ui {
                 || activating
                 || rejection != null
                 || pinPane != null
-                || inbox.warningContent() != null) return;
+                || operationsPane.warningContent() != null) return;
         I18n.use(target);
         languageChanged.accept(target);
         if (debug != null) {
@@ -324,15 +324,15 @@ public final class DesktopView implements Ui {
         }
         // Keep the setup fields and their documents. Rebuild localized labels and
         // discard any previous warning acknowledgement when changing languages.
-        var selected = inbox.selectedId();
-        inbox.clear();
-        inbox = new OperationsPane(this::ask, features);
+        var selected = operationsPane.selectedId();
+        operationsPane.clear();
+        operationsPane = new OperationsPane(this::ask, features);
         updateLanguage();
         body.removeAll();
         if (state.page() == Page.ACTIVE) {
-            body.add(inbox);
-            inbox.render(state);
-            inbox.selectId(selected);
+            body.add(operationsPane);
+            operationsPane.render(state);
+            operationsPane.selectId(selected);
         } else {
             body.add(form(state));
         }
@@ -411,11 +411,11 @@ public final class DesktopView implements Ui {
             clearSecrets();
             activationCode.setText("");
             body.removeAll();
-            inbox.clear();
-            if (next.page() == Page.ACTIVE) body.add(inbox);
+            operationsPane.clear();
+            if (next.page() == Page.ACTIVE) body.add(operationsPane);
             else body.add(form(next));
         }
-        boolean received = next.page() == Page.ACTIVE && inbox.render(next);
+        boolean received = next.page() == Page.ACTIVE && operationsPane.render(next);
         if (next.page() == Page.ACTIVE && withWindow) expiry.start();
         else expiry.stop();
         updateStatus();
@@ -442,10 +442,12 @@ public final class DesktopView implements Ui {
                     case CONFIRM -> password;
                     case REMOVED -> reset;
                     case ACTIVE ->
-                            state.operations().isEmpty() ? refreshButton : inbox.focusTarget();
+                            state.operations().isEmpty()
+                                    ? refreshButton
+                                    : operationsPane.focusTarget();
                     default -> refreshButton;
                 };
-        if (pinPane == null && inbox.warningContent() == null)
+        if (pinPane == null && operationsPane.warningContent() == null)
             SwingUtilities.invokeLater(focus::requestFocusInWindow);
     }
 
@@ -755,7 +757,7 @@ public final class DesktopView implements Ui {
     private void checkExpiry() {
         if (rejection != null) rejection.closeIfStale(state);
         if (pinPane != null) pinPane.render(state);
-        inbox.updateActions();
+        operationsPane.updateActions();
     }
 
     /**
@@ -851,7 +853,7 @@ public final class DesktopView implements Ui {
         }
         if (rejection != null) rejection.dispose();
         if (pinPane != null) pinPane.dispose();
-        inbox.clear();
+        operationsPane.clear();
         clearSecrets();
         activationCode.setText("");
         if (indicators != null) indicators.close();

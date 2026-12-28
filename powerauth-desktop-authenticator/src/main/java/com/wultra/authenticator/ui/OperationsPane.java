@@ -352,7 +352,7 @@ final class OperationsPane extends JPanel {
         right.repaint();
     }
 
-    /** Distinguishes an empty inbox, a failed load and a list waiting for selection. */
+    /** Distinguishes an empty list, a failed load and a list waiting for selection. */
     private JPanel emptySelection() {
         if (!state.operations().isEmpty()) {
             return placeholder(Shape.TIME, DIM, "operations.select", "operations.selectHint");

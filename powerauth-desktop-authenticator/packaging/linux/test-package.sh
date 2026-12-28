@@ -29,10 +29,12 @@ touch "$stage"/{jars.sha256,examples/authenticator.json,examples/browser-link.ht
 printf 'OS_ARCH="x86_64"\nOS_NAME="Linux"\n' > "$stage/runtime/release"
 touch "$stage/runtime/bin/java" "$stage/runtime/lib/jspawnhelper"
 chmod 755 "$stage/runtime/bin/java" "$stage/runtime/lib/jspawnhelper"
-python3 - "$stage" <<'PY'
+# Choose an unrelated fixture version so a hard-coded product version fails the checks.
+version=12.34.56
+python3 - "$stage" "$version" <<'PY'
 import sys, zipfile
 with zipfile.ZipFile(sys.argv[1] + '/app/wultra-authenticator.jar', 'w') as archive:
-    archive.writestr('META-INF/MANIFEST.MF', 'Implementation-Version: 0.1.26\r\n')
+    archive.writestr('META-INF/MANIFEST.MF', f'Implementation-Version: {sys.argv[2]}\r\n')
     archive.writestr('distribution.json', '{"publisher":"Example"}')
 PY
 id=com.example.bank
@@ -53,6 +55,7 @@ for scheme in example-bank ''; do
             mkdir "$root/control"
             bsdtar -xOf "$pkg" control.tar.gz | bsdtar -xf - -C "$root/control"
             grep -Fxq "Package: $id" "$root/control/control"
+            grep -Fxq "Version: $version-1" "$root/control/control"
             grep -Fxq 'Architecture: amd64' "$root/control/control"
             for hook in postinst postrm; do
                 cmp "$root/control/$hook" "$base/refresh-desktop.sh"
@@ -60,11 +63,13 @@ for scheme in example-bank ''; do
             done
         else
             bsdtar -xf "$pkg" -C "$root"
-            python3 - "$pkg" "$base/refresh-desktop.sh" <<'PY'
+            python3 - "$pkg" "$base/refresh-desktop.sh" "$version" <<'PY'
 from pathlib import Path
 import sys
-# Both RPM scriptlets are embedded in the binary header.
-assert Path(sys.argv[1]).read_bytes().count(Path(sys.argv[2]).read_bytes()) == 2
+# The RPM header contains the version string and both scriptlets.
+rpm = Path(sys.argv[1]).read_bytes()
+assert b'\0' + sys.argv[3].encode('ascii') + b'\0' in rpm
+assert rpm.count(Path(sys.argv[2]).read_bytes()) == 2
 PY
         fi
         app="$root/opt/$id"

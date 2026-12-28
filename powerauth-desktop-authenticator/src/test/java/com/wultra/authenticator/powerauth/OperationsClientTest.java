@@ -25,7 +25,7 @@ import com.wultra.authenticator.core.Client;
 import com.wultra.authenticator.core.Failure;
 import com.wultra.authenticator.core.Operation;
 import com.wultra.authenticator.core.ProximityProof;
-import com.wultra.authenticator.core.Reason;
+import com.wultra.authenticator.core.RejectionReason;
 import com.wultra.authenticator.network.Transport;
 import com.wultra.security.powerauth.crypto.client.v4.activation.PowerAuthClientActivation;
 import com.wultra.security.powerauth.crypto.lib.enums.EcCurve;
@@ -56,7 +56,7 @@ import javax.crypto.spec.SecretKeySpec;
  *
  * @author Petr Dvorak, petr@wultra.com
  */
-class InboxTest {
+class OperationsClientTest {
     private static final String PASSWORD = "test-password";
     private static final String URL = "https://example.test";
 
@@ -67,8 +67,8 @@ class InboxTest {
     }
 
     /**
-     * Distinguishes inbox access denials from service errors and limits token eviction to one per
-     * 401 sequence.
+     * Distinguishes access denials from service errors and limits token eviction to one
+     * per sequence of HTTP 401 responses.
      */
     @SuppressWarnings("unchecked")
     @ParameterizedTest
@@ -82,7 +82,7 @@ class InboxTest {
         "429, INVALID_ACTIVATION, false",
         "400, INVALID_OPERATION,  false"
     })
-    void listDistinguishesInboxDenialsAndEvictsOnlyOnceOn401(
+    void listDistinguishesAccessDenialsAndEvictsOnlyOnceOn401(
             int status, String code, boolean denied) {
         var state = new ResultStatusObject();
         state.setVersion(4L);
@@ -106,8 +106,8 @@ class InboxTest {
                                     .contains((String) values.get("inboxTokenId")));
                     return new Transport.Reply(status, body.getBytes(UTF_8), Map.of());
                 };
-        var inbox =
-                new Inbox(
+        var client =
+                new OperationsClient(
                         URL,
                         URL,
                         null,
@@ -121,9 +121,11 @@ class InboxTest {
 
         if (denied) {
             assertFalse(
-                    assertThrows(Client.InboxAccessDenied.class, inbox::list).authenticationDenied);
+                    assertThrows(Client.OperationsAccessDenied.class, client::list)
+                            .authenticationDenied);
         } else {
-            assertEquals(status, assertThrows(Transport.HttpFailure.class, inbox::list).httpStatus);
+            assertEquals(
+                    status, assertThrows(Transport.HttpFailure.class, client::list).httpStatus);
         }
         if (status == 401) {
             assertEquals(1, saved.get());
@@ -133,7 +135,8 @@ class InboxTest {
             values.put("inboxTokenId", "replacement");
             values.put("inboxTokenSecret", secret);
             assertFalse(
-                    assertThrows(Client.InboxAccessDenied.class, inbox::list).authenticationDenied);
+                    assertThrows(Client.OperationsAccessDenied.class, client::list)
+                            .authenticationDenied);
         }
         assertEquals(status == 401 ? 1 : 0, saved.get());
         assertEquals(status == 401 ? "replacement" : "test-token", values.get("inboxTokenId"));
@@ -143,8 +146,8 @@ class InboxTest {
     /** Verifies that an unusable proof or clock stops linked approval before key access. */
     @Test
     void unusableLinkOrServerTimeFailsBeforeAccessingActivationKeys() {
-        var inbox =
-                new Inbox(
+        var client =
+                new OperationsClient(
                         URL,
                         URL,
                         null,
@@ -170,13 +173,13 @@ class InboxTest {
                         issued, System.nanoTime() - 31_000_000_000L, issued + 60_000);
         try (var proof = new ProximityProof("a", "00123456");
                 var wrong = new ProximityProof("b", "00123456")) {
-            assertThrows(Failure.class, () -> inbox.approveLinked(op, password, wrong, time));
-            assertThrows(Failure.class, () -> inbox.approveLinked(op, new char[0], proof, time));
-            assertThrows(Failure.class, () -> inbox.approveLinked(op, password, proof, null));
-            assertThrows(Failure.class, () -> inbox.approveLinked(op, password, proof, stale));
-            assertThrows(Failure.class, () -> inbox.approve(op, password));
+            assertThrows(Failure.class, () -> client.approveLinked(op, password, wrong, time));
+            assertThrows(Failure.class, () -> client.approveLinked(op, new char[0], proof, time));
+            assertThrows(Failure.class, () -> client.approveLinked(op, password, proof, null));
+            assertThrows(Failure.class, () -> client.approveLinked(op, password, proof, stale));
+            assertThrows(Failure.class, () -> client.approve(op, password));
             proof.close();
-            assertThrows(Failure.class, () -> inbox.approveLinked(op, password, proof, time));
+            assertThrows(Failure.class, () -> client.approveLinked(op, password, proof, time));
         }
     }
 
@@ -238,8 +241,8 @@ class InboxTest {
                         null,
                         true,
                         "");
-        var inbox =
-                new Inbox(
+        var operationsClient =
+                new OperationsClient(
                         URL,
                         URL,
                         sdk,
@@ -265,8 +268,8 @@ class InboxTest {
                             assertEquals("/operation/" + action, req.getAuthenticationRequestUri());
                             assertArrayEquals(
                                     index == 1
-                                            ? MobileToken.approve(op)
-                                            : MobileToken.reject(op, Reason.UNKNOWN),
+                                            ? OperationCodec.approve(op)
+                                            : OperationCodec.reject(op, RejectionReason.UNKNOWN),
                                     body);
                             assertTrue(
                                     auth.contains(
@@ -274,12 +277,12 @@ class InboxTest {
                             assertFalse(auth.contains(PASSWORD));
                             return new Transport.Reply("{\"status\":\"OK\"}".getBytes(UTF_8));
                         });
-        assertTrue(inbox.list().isEmpty());
-        inbox.approve(op, PASSWORD.toCharArray());
-        inbox.reject(op, Reason.UNKNOWN);
+        assertTrue(operationsClient.list().isEmpty());
+        operationsClient.approve(op, PASSWORD.toCharArray());
+        operationsClient.reject(op, RejectionReason.UNKNOWN);
         assertEquals(3, sent.get());
         var failed =
-                new Inbox(
+                new OperationsClient(
                         URL,
                         URL,
                         sdk,
@@ -288,6 +291,6 @@ class InboxTest {
                             throw new java.io.IOException();
                         },
                         (req, http) -> fail("Request sent after a failed save"));
-        assertThrows(java.io.IOException.class, () -> failed.reject(op, Reason.UNKNOWN));
+        assertThrows(java.io.IOException.class, () -> failed.reject(op, RejectionReason.UNKNOWN));
     }
 }

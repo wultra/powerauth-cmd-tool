@@ -92,7 +92,7 @@ fi
 
 [[ -x $root/wultra-authenticator && -r $root/wultra-authenticator.png ]] || fail "Incomplete application folder."
 if [[ -e $entry ]]; then
-    # Also recognize the pre-link 0.1.24 Wultra shortcut on upgrade.
+    # Recognize Wultra shortcuts created before browser links were supported.
     if grep -q '^X-Wultra-Authenticator-Root=' "$entry"; then
         grep -Fxq "X-Wultra-Authenticator-Scheme=$scheme" "$entry" || fail "Uninstall the old scheme first."
     elif [[ $id != com.wultra.authenticator ]] || ! grep -Fxq 'StartupWMClass=com-wultra-authenticator-Authenticator' "$entry" ||

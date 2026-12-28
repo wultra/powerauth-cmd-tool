@@ -69,7 +69,7 @@ import java.util.regex.Pattern;
  * @param profileId identifier for local activation storage
  * @param pendingSeconds registration polling interval while awaiting an external commit
  * @param statusSeconds fallback interval in seconds for other status checks
- * @param operationsSeconds inbox polling interval while the device is active
+ * @param operationsSeconds polling interval for pending operations while the device is active
  * @param blockedSeconds registration polling interval while the device is blocked
  * @param languages selectable languages in display order
  * @param passwordPolicy local rules for newly chosen PINs and passwords
@@ -277,8 +277,7 @@ public record Config(
         String name = text(config, "applicationName", branding.displayName());
         String encoded = text(config, "mobileSdkConfig", null);
         SdkConfiguration sdk = validateSdk(encoded, algorithm);
-        // The wrapped-key format uses a separate directory and OS credential from pre-0.1.13
-        // builds.
+        // The wrapped-key format uses a separate directory and OS credential from older formats.
         // Policy and branding changes preserve the existing activation.
         String id = fingerprint("vault-v2", enrollment, operations, encoded, algorithm);
         List<Language> languages = languages(config.get("languages"));

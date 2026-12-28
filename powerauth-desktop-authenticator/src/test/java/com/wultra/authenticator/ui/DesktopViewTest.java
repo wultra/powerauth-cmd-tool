@@ -30,7 +30,7 @@ import com.wultra.authenticator.core.Operation;
 import com.wultra.authenticator.core.Operation.Field;
 import com.wultra.authenticator.core.PasswordPolicy;
 import com.wultra.authenticator.core.PreApproval;
-import com.wultra.authenticator.core.Reason;
+import com.wultra.authenticator.core.RejectionReason;
 import com.wultra.authenticator.core.Review;
 import com.wultra.authenticator.powerauth.WarningFixture;
 import com.wultra.authenticator.ui.DecisionPrompt.Decision;
@@ -332,11 +332,10 @@ class DesktopViewTest {
     }
 
     /**
-     * Switches languages during setup and inbox use, preserving input and refreshing only the
-     * active inbox.
+     * Switches languages while preserving input and refreshes operations only when active.
      */
     @Test
-    void languageChoicePreservesInputAndSelectionAndRefreshesTheActiveInbox() throws Exception {
+    void languageChoicePreservesInputAndSelectionAndRefreshesOperations() throws Exception {
         SwingUtilities.invokeAndWait(
                 () -> {
                     var changes = new ArrayList<Language>();
@@ -470,11 +469,12 @@ class DesktopViewTest {
     void rejectionReasonsHaveHumanReadableLabels() {
         assertEquals(
                 "The operation data is incorrect",
-                RejectionDialog.rejectionLabel(Reason.INCORRECT_DATA));
+                RejectionDialog.rejectionLabel(RejectionReason.INCORRECT_DATA));
         assertEquals(
                 "I did not submit this operation",
-                RejectionDialog.rejectionLabel(Reason.UNEXPECTED_OPERATION));
-        assertEquals("I prefer not to say", RejectionDialog.rejectionLabel(Reason.UNKNOWN));
+                RejectionDialog.rejectionLabel(RejectionReason.UNEXPECTED_OPERATION));
+        assertEquals(
+                "I prefer not to say", RejectionDialog.rejectionLabel(RejectionReason.UNKNOWN));
     }
 
     /** Checks the neutral default and permits a single rejection of the unchanged payment. */
@@ -483,10 +483,10 @@ class DesktopViewTest {
         SwingUtilities.invokeAndWait(
                 () -> {
                     var reasons = RejectionDialog.reasonSelector();
-                    assertEquals(Reason.UNKNOWN, reasons.getSelectedItem());
-                    assertEquals(Reason.values().length, reasons.getItemCount());
+                    assertEquals(RejectionReason.UNKNOWN, reasons.getSelectedItem());
+                    assertEquals(RejectionReason.values().length, reasons.getItemCount());
 
-                    var rejected = new ArrayList<Reason>();
+                    var rejected = new ArrayList<RejectionReason>();
                     var events =
                             new Events() {
                                 /**
@@ -494,7 +494,7 @@ class DesktopViewTest {
                                  * payment.
                                  */
                                 @Override
-                                public void reject(Operation operation, Reason reason) {
+                                public void reject(Operation operation, RejectionReason reason) {
                                     assertEquals(PAYMENT, operation);
                                     rejected.add(reason);
                                 }
@@ -512,17 +512,21 @@ class DesktopViewTest {
                                     true,
                                     "");
                     assertFalse(
-                            prompt.submit(active(false, changed), events, null, Reason.UNKNOWN));
+                            prompt.submit(
+                                    active(false, changed), events, null, RejectionReason.UNKNOWN));
                     prompt.dismiss(events);
-                    assertFalse(prompt.submit(original, events, null, Reason.UNKNOWN));
+                    assertFalse(prompt.submit(original, events, null, RejectionReason.UNKNOWN));
 
                     var next = new DecisionPrompt(Decision.REJECT, PAYMENT, original);
-                    reasons.setSelectedItem(Reason.UNEXPECTED_OPERATION);
+                    reasons.setSelectedItem(RejectionReason.UNEXPECTED_OPERATION);
                     assertTrue(
                             next.submit(
-                                    original, events, null, (Reason) reasons.getSelectedItem()));
-                    assertFalse(next.submit(original, events, null, Reason.UNKNOWN));
-                    assertEquals(List.of(Reason.UNEXPECTED_OPERATION), rejected);
+                                    original,
+                                    events,
+                                    null,
+                                    (RejectionReason) reasons.getSelectedItem()));
+                    assertFalse(next.submit(original, events, null, RejectionReason.UNKNOWN));
+                    assertEquals(List.of(RejectionReason.UNEXPECTED_OPERATION), rejected);
                 });
     }
 
@@ -953,9 +957,9 @@ class DesktopViewTest {
                 });
     }
 
-    /** Checks that a toast preserves inbox layout and stays dismissed across repeated polls. */
+    /** Checks that a toast preserves the panel layout and stays dismissed across repeated polls. */
     @Test
-    void toastsFloatAboveTheInboxWithoutMovingItOrReappearingOnPoll() throws Exception {
+    void toastsFloatAboveOperationsWithoutMovingThemOrReappearingOnPoll() throws Exception {
         SwingUtilities.invokeAndWait(
                 () -> {
                     var view = new DesktopView(new Events(), "Preview", false);
@@ -965,12 +969,14 @@ class DesktopViewTest {
                         var root = view.content();
                         root.setSize(800, 620);
                         layout(root);
-                        var inbox = find(root, OperationsPane.class).getFirst();
+                        var operationsPane = find(root, OperationsPane.class).getFirst();
                         var list = find(root, JList.class).getFirst();
                         list.setSelectedIndex(1);
                         var bounds =
                                 SwingUtilities.convertRectangle(
-                                        inbox.getParent(), inbox.getBounds(), root);
+                                        operationsPane.getParent(),
+                                        operationsPane.getBounds(),
+                                        root);
                         var layer = find(root, ToastLayer.class).getFirst();
                         var toast =
                                 (JPanel) layer.getComponentsInLayer(JLayeredPane.POPUP_LAYER)[0];
@@ -990,11 +996,13 @@ class DesktopViewTest {
                         assertTrue(toast.isVisible());
                         assertTrue(hasText(toast, "Operation approved."));
                         assertTrue(toast.getWidth() < root.getWidth() / 2);
-                        assertTrue(toast.getBounds().intersects(inbox.getBounds()));
+                        assertTrue(toast.getBounds().intersects(operationsPane.getBounds()));
                         assertEquals(
                                 bounds,
                                 SwingUtilities.convertRectangle(
-                                        inbox.getParent(), inbox.getBounds(), root));
+                                        operationsPane.getParent(),
+                                        operationsPane.getBounds(),
+                                        root));
                         button(toast, "×").doClick(0);
                         view.render(success);
                         assertFalse(toast.isVisible());
@@ -1017,14 +1025,18 @@ class DesktopViewTest {
                         assertEquals(
                                 bounds,
                                 SwingUtilities.convertRectangle(
-                                        inbox.getParent(), inbox.getBounds(), root));
+                                        operationsPane.getParent(),
+                                        operationsPane.getBounds(),
+                                        root));
                         view.render(ready);
                         layout(root);
                         assertFalse(toast.isVisible());
                         assertEquals(
                                 bounds,
                                 SwingUtilities.convertRectangle(
-                                        inbox.getParent(), inbox.getBounds(), root));
+                                        operationsPane.getParent(),
+                                        operationsPane.getBounds(),
+                                        root));
                         assertEquals(LOGIN, list.getSelectedValue());
                         view.render(success);
                         assertTrue(toast.isVisible());
@@ -1217,7 +1229,7 @@ class DesktopViewTest {
                                     new Events() {
                                         /**
                                          * Verifies that the requested language takes effect before
-                                         * refreshing the inbox.
+                                         * refreshing the operation list.
                                          */
                                         @Override
                                         public void refresh() {
@@ -2248,7 +2260,7 @@ class DesktopViewTest {
                 .anyMatch(a -> a.isVisible() && a.getText().contains(text));
     }
 
-    /** Creates a mixed inbox with a payment, a restricted login and a browser operation. */
+    /** Creates a list with a payment, a restricted login and a browser operation. */
     private static State browser(Link link) {
         return new State(
                 Page.ACTIVE,
@@ -2339,11 +2351,11 @@ class DesktopViewTest {
 
         /** Fails on rejection unless the test installs a dedicated handler. */
         @Override
-        public void reject(Operation op, Reason reason) {
+        public void reject(Operation op, RejectionReason reason) {
             fail();
         }
 
-        /** Fails on an unplanned inbox refresh. */
+        /** Fails on an unplanned operation poll. */
         @Override
         public void refresh() {
             fail();

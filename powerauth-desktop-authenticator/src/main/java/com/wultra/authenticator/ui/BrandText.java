@@ -31,8 +31,8 @@ import java.util.Properties;
 import java.util.Set;
 
 /**
- * Optional customer wording for setup, recovery and an empty inbox. Never replaces server text or
- * decisions.
+ * Optional customer wording for setup, recovery and the empty operation list. Never replaces
+ * server text or decisions.
  *
  * @author Petr Dvorak, petr@wultra.com
  */

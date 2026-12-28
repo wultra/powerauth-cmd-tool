@@ -278,7 +278,7 @@ public interface Ui {
         }
 
         /**
-         * Requires an unexpired selection and the exact operation snapshot in the current inbox.
+         * Requires an unexpired selection and the exact operation snapshot in the list.
          */
         public boolean linked(Operation op) {
             return linkTargets(op)
@@ -298,12 +298,12 @@ public interface Ui {
     }
 
     /**
-     * Optional desktop indicators observe the inbox without access to any actions.
+     * Optional desktop indicators observe pending operations without access to any actions.
      *
      * @author Petr Dvorak, petr@wultra.com
      */
     interface Indicators {
-        /** Synchronizes desktop indicators with the latest inbox and selected language. */
+        /** Synchronizes desktop indicators with pending operations and the language. */
         void update(State state, Language language);
 
         /** Releases desktop integration resources when the view shuts down. */
@@ -337,9 +337,9 @@ public interface Ui {
         void discardLink(long reference);
 
         /** Rejects the displayed operation with a user-selected reason. */
-        void reject(Operation operation, Reason reason);
+        void reject(Operation operation, RejectionReason reason);
 
-        /** Requests a status check followed by an inbox refresh if active. */
+        /** Requests a status check followed by an operation poll if active. */
         void refresh();
 
         /**

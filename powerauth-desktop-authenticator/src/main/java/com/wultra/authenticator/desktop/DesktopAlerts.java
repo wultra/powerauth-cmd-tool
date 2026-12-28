@@ -29,7 +29,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
- * Observes the same snapshots as the inbox. Native adapters see only a count and local text.
+ * Observes pending operations. Native adapters see only a count and local text.
  *
  * @author Petr Dvorak, petr@wultra.com
  */
@@ -55,7 +55,7 @@ public final class DesktopAlerts implements Ui.Indicators {
                 brand.displayName());
     }
 
-    /** Accepts independent adapters so an inbox update can be tested without a live desktop. */
+    /** Accepts independent adapters to test operation updates without a live desktop. */
     DesktopAlerts(IconBadge badge, Notifications notifications, String displayName) {
         this.displayName = displayName;
         this.badge = badge;
@@ -108,7 +108,7 @@ public final class DesktopAlerts implements Ui.Indicators {
         optional(() -> notifications.show(title, message));
     }
 
-    /** Avoids redundant badge updates and clears pending alerts when the inbox empties. */
+    /** Avoids redundant badge updates and clears pending alerts when the list empties. */
     private void setCount(int value) {
         if (count == value) return;
         count = value;
@@ -133,7 +133,7 @@ public final class DesktopAlerts implements Ui.Indicators {
         try {
             action.run();
         } catch (RuntimeException | LinkageError unavailable) {
-            // A disabled or missing desktop feature must never interrupt the inbox or shutdown.
+            // A disabled or missing desktop feature must never interrupt polling or shutdown.
         }
     }
 }

@@ -18,7 +18,7 @@
 package com.wultra.authenticator.ui;
 
 import com.wultra.authenticator.core.Operation;
-import com.wultra.authenticator.core.Reason;
+import com.wultra.authenticator.core.RejectionReason;
 import com.wultra.authenticator.core.Review;
 import com.wultra.authenticator.core.Ui.Actions;
 import com.wultra.authenticator.core.Ui.Link;
@@ -122,7 +122,7 @@ final class DecisionPrompt {
      *
      * @return whether the request was submitted, independently of its eventual result
      */
-    boolean submit(State state, Actions actions, char[] password, Reason reason) {
+    boolean submit(State state, Actions actions, char[] password, RejectionReason reason) {
         if (decision == Decision.CHANGE_PASSWORD || !current(state)) {
             if (password != null) Arrays.fill(password, '\0');
             return false;

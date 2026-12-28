@@ -79,6 +79,19 @@ final class ClientHeadersTest {
         }
     }
 
+    /** Run against the Maven classpath, where no manifest is available. */
+    @Test
+    void userAgentUsesTheNumericDesktopVersion() {
+        var requested = System.getProperty("expectedDesktopVersion");
+        assertNotNull(requested);
+        var expected = requested.split("-", 2)[0];
+        assertEquals(expected, ClientHeaders.APP_VERSION);
+        assertTrue(
+                ClientHeaders.snapshot()
+                        .get("User-Agent")
+                        .contains("com.wultra.authenticator/" + expected + " ("));
+    }
+
     /** Checks that the user agent includes the packaged application identity. */
     @Test
     void desktopIdentityFollowsThePackagedClient() {

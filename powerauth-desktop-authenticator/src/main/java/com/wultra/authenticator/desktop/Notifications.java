@@ -23,7 +23,7 @@ package com.wultra.authenticator.desktop;
  * @author Petr Dvorak, petr@wultra.com
  */
 interface Notifications {
-    /** Performs one-time permission or initialization work when the inbox becomes available. */
+    /** Performs one-time permission or initialization work when pending operations first load. */
     default void prepare() {}
 
     /** Displays application-owned text without disclosing operation details. */

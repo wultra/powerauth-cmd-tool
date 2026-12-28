@@ -32,7 +32,7 @@ import java.nio.charset.StandardCharsets;
 public final class WarningFixture {
     /** Decodes a payment with review screens, optionally removing approval countdowns. */
     public static Operation payment(boolean countdowns) throws IOException {
-        var item = MobileTokenTest.warningOperation();
+        var item = OperationCodecTest.warningOperation();
         if (!countdowns) {
             for (var screen : item.at("/ui/preApprovalScreens")) {
                 if (screen.at("/controls/approve") instanceof ObjectNode control)
@@ -40,6 +40,6 @@ public final class WarningFixture {
             }
         }
         var json = "{\"status\":\"OK\",\"responseObject\":[" + item + "]}";
-        return MobileToken.parse(json.getBytes(StandardCharsets.UTF_8)).getFirst();
+        return OperationCodec.parse(json.getBytes(StandardCharsets.UTF_8)).getFirst();
     }
 }

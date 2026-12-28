@@ -34,7 +34,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Exercises notification privacy and badge changes across successive inbox snapshots.
+ * Exercises notification privacy and badge changes across successive operation lists.
  *
  * @author Petr Dvorak, petr@wultra.com
  */
@@ -46,7 +46,7 @@ final class DesktopAlertsTest {
     }
 
     /** Creates an active snapshot with a successful refresh timestamp. */
-    private static State inbox(Operation... operations) {
+    private static State activeState(Operation... operations) {
         return new State(
                 Page.ACTIVE, "device", List.of(operations), Instant.now(), false, false, "", false);
     }
@@ -93,8 +93,8 @@ final class DesktopAlertsTest {
         alerts.update(
                 new State(Page.ACTIVE, "device", List.of(), null, false, true, "", true), ENGLISH);
         assertTrue(notifications.isEmpty());
-        alerts.update(inbox(first, second), ENGLISH);
-        alerts.update(inbox(second, first), ENGLISH);
+        alerts.update(activeState(first, second), ENGLISH);
+        alerts.update(activeState(second, first), ENGLISH);
         alerts.update(
                 new State(
                         Page.ACTIVE,
@@ -113,21 +113,21 @@ final class DesktopAlertsTest {
         var translated =
                 new Operation(
                         first.id(), first.data(), "Jiný název", "", List.of(), null, true, "");
-        alerts.update(inbox(translated, second), CZECH);
+        alerts.update(activeState(translated, second), CZECH);
         assertEquals(List.of(2), badges);
         assertEquals(List.of("prepare"), notifications);
     }
 
-    /** A new ID triggers a localized, generic message even when the inbox size stays the same. */
+    /** A new ID triggers a localized, generic message even when the list size stays the same. */
     @Test
     void sameCountReplacementAndBatchUseLocalMessagesWithoutOperationDetails() {
-        alerts.update(inbox(first), ENGLISH);
-        alerts.update(inbox(second), ENGLISH);
-        alerts.update(inbox(second), ENGLISH);
-        alerts.update(inbox(operation("third"), operation("fourth"), second), CZECH);
-        alerts.update(inbox(second), CZECH);
-        alerts.update(inbox(), CZECH);
-        alerts.update(inbox(), CZECH);
+        alerts.update(activeState(first), ENGLISH);
+        alerts.update(activeState(second), ENGLISH);
+        alerts.update(activeState(second), ENGLISH);
+        alerts.update(activeState(operation("third"), operation("fourth"), second), CZECH);
+        alerts.update(activeState(second), CZECH);
+        alerts.update(activeState(), CZECH);
+        alerts.update(activeState(), CZECH);
         assertEquals(List.of(1, 3, 1, 0), badges);
         assertEquals(
                 List.of(
@@ -141,8 +141,8 @@ final class DesktopAlertsTest {
     /** A failed poll does not make an already announced operation appear new after recovery. */
     @Test
     void emptyBaselineAndRecoveryPreserveTheLastSuccessfulComparison() {
-        alerts.update(inbox(), ENGLISH);
-        alerts.update(inbox(first), CZECH);
+        alerts.update(activeState(), ENGLISH);
+        alerts.update(activeState(first), CZECH);
         alerts.update(
                 new State(
                         Page.ACTIVE,
@@ -154,12 +154,12 @@ final class DesktopAlertsTest {
                         "",
                         true),
                 CZECH);
-        alerts.update(inbox(first), CZECH);
+        alerts.update(activeState(first), CZECH);
         // A confirmed decision removed the row before a failed follow-up list request.
         alerts.update(
                 new State(Page.ACTIVE, "device", List.of(), Instant.now(), false, true, "", true),
                 CZECH);
-        alerts.update(inbox(second), CZECH);
+        alerts.update(activeState(second), CZECH);
         assertEquals(List.of(1, 0, 1), badges);
         String message = "Nová operace | Otevřete Wultra Authenticator a zkontrolujte požadavek.";
         assertEquals(List.of("prepare", message, "clear", message), notifications);
@@ -168,18 +168,18 @@ final class DesktopAlertsTest {
     /** A device change clears the comparison set and a closed observer ignores later snapshots. */
     @Test
     void blockRemovalAndDeviceChangesResetTheBaselineAndCloseIsFinal() {
-        alerts.update(inbox(first), ENGLISH);
+        alerts.update(activeState(first), ENGLISH);
         for (var page : List.of(Page.BLOCKED, Page.REMOVED)) {
             alerts.update(
                     new State(page, "device", List.of(), null, false, false, "", false), ENGLISH);
-            alerts.update(inbox(second), ENGLISH);
+            alerts.update(activeState(second), ENGLISH);
         }
         alerts.update(
                 new State(Page.ACTIVE, "another", List.of(first), null, false, false, "", false),
                 ENGLISH);
         alerts.close();
         alerts.close();
-        alerts.update(inbox(second), ENGLISH);
+        alerts.update(activeState(second), ENGLISH);
         assertEquals(List.of(1, 0, 1, 0, 1, 0, 1, 0), badges);
         assertEquals(
                 List.of("prepare", "clear", "clear", "clear", "clear", "close"), notifications);
@@ -198,9 +198,9 @@ final class DesktopAlertsTest {
                             throw new UnsatisfiedLinkError();
                         },
                         Branding.DEFAULT.displayName());
-        unavailable.update(inbox(), ENGLISH);
-        unavailable.update(inbox(first, second), ENGLISH);
-        unavailable.update(inbox(first, second), ENGLISH);
+        unavailable.update(activeState(), ENGLISH);
+        unavailable.update(activeState(first, second), ENGLISH);
+        unavailable.update(activeState(first, second), ENGLISH);
         unavailable.close();
         assertEquals(List.of("New operations"), notifications);
     }
@@ -214,9 +214,9 @@ final class DesktopAlertsTest {
         var custom =
                 new DesktopAlerts(
                         badges::add, (title, body) -> notifications.add(body), brand.displayName());
-        custom.update(inbox(), ENGLISH);
-        custom.update(inbox(first), ENGLISH);
-        custom.update(inbox(second), CZECH);
+        custom.update(activeState(), ENGLISH);
+        custom.update(activeState(first), ENGLISH);
+        custom.update(activeState(second), CZECH);
         assertEquals(
                 List.of(
                         "Open Klíč & Banka to review the request.",

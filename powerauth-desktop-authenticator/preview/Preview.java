@@ -32,7 +32,7 @@ import com.wultra.authenticator.core.Failure;
 import com.wultra.authenticator.core.Language;
 import com.wultra.authenticator.core.Operation;
 import com.wultra.authenticator.core.Operation.Field;
-import com.wultra.authenticator.core.Reason;
+import com.wultra.authenticator.core.RejectionReason;
 import com.wultra.authenticator.core.Ui;
 
 import java.awt.*;
@@ -231,7 +231,7 @@ public final class Preview implements Client {
         availableAt = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
     }
 
-    /** Checks the new password and opens the sample inbox. */
+    /** Checks the new password and displays the sample operations. */
     @Override
     public void confirm(char[] password) throws Exception {
         check(password);
@@ -248,7 +248,7 @@ public final class Preview implements Client {
 
     /** Removes the selected operation without requesting a password. */
     @Override
-    public void reject(Operation operation, Reason reason) {
+    public void reject(Operation operation, RejectionReason reason) {
         pending.remove(operation.id(), operation.expires());
     }
 
@@ -480,7 +480,7 @@ public final class Preview implements Client {
                     throw new AssertionError();
                 for (String code : List.of(AUTOMATIC, EXTERNAL)) {
                     if (example.list().size() != 2) throw new AssertionError();
-                    example.reject(example.list().getLast(), Reason.UNEXPECTED_OPERATION);
+                    example.reject(example.list().getLast(), RejectionReason.UNEXPECTED_OPERATION);
                     var payment = example.list().getFirst();
                     language.set(Language.CZECH);
                     var localized = example.list().getFirst();
@@ -516,7 +516,7 @@ public final class Preview implements Client {
         }
     }
 
-    /** Returns short polling delays in seconds for the simulated registration and inbox. */
+    /** Returns short polling delays in seconds for the simulated registration and operations. */
     private static Controller.Intervals intervals() {
         return new Controller.Intervals(1, 15, 3, 1);
     }

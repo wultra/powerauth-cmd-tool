@@ -43,6 +43,10 @@ javac -proc:none --release 21 -encoding UTF-8 -cp "$cp" -d "$temp" packaging/Exp
 name=$(java -Djava.awt.headless=true -cp "$temp:$cp" BrandingTool --name)
 test -n "$name"
 java -Djava.awt.headless=true -cp "$temp:$cp" BrandingTool --metadata "$temp"
+# jpackage requires a positive build number, even when the desktop release starts with zero.
+version=$(/usr/bin/unzip -p "$temp/input/wultra-authenticator.jar" META-INF/MANIFEST.MF |
+    tr -d '\r' | sed -nE 's/^Implementation-Version: ([0-9]+\.[0-9]+\.[0-9]+)$/\1/p')
+test -n "$version" || { echo "Missing desktop version in application manifest."; exit 1; }
 identifier=$(cat "$temp/package-id")
 publisher=$(cat "$temp/publisher")
 scheme=$(cat "$temp/link-scheme")
@@ -75,8 +79,9 @@ jpackage --type app-image --input "$temp/input" --name "$name" --dest "$destinat
 bundle="$destination/$name.app"
 mkdir -p "$bundle/Contents/Frameworks"
 mv "$temp/$bridge" "$bundle/Contents/Frameworks/"
+plist="$bundle/Contents/Info.plist"
+/usr/bin/plutil -replace CFBundleShortVersionString -string "$version" "$plist"
 if [ "$browser_links" = true ] && [ -n "$scheme" ]; then
-    plist="$bundle/Contents/Info.plist"
     /usr/libexec/PlistBuddy \
         -c 'Add :CFBundleURLTypes array' \
         -c 'Add :CFBundleURLTypes:0 dict' \
