@@ -236,7 +236,7 @@ final class CmdSession implements AutoCloseable {
             throw new Failure("error.storage.unlock");
         }
         var bodies = new HttpTrace.Bodies();
-        var step = new ActivationStep(headers, noFileStore, loggers, bodies);
+        var step = EncryptedSteps.activation(headers, noFileStore, loggers, bodies);
         var events = new CmdEvents(config.enrollmentUrl(), temporaryKeys);
         var context = events.prepare(() -> step.prepareStepContext(events, model.toMap()));
         events.verify(context);

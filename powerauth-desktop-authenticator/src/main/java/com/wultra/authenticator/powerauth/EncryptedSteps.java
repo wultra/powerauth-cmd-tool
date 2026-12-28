@@ -19,6 +19,8 @@ package com.wultra.authenticator.powerauth;
 
 import com.wultra.authenticator.core.Failure;
 import com.wultra.authenticator.network.HttpTrace;
+import com.wultra.security.powerauth.crypto.lib.encryptor.ClientEncryptor;
+import com.wultra.security.powerauth.crypto.lib.encryptor.model.EncryptedRequest;
 import com.wultra.security.powerauth.crypto.lib.encryptor.model.EncryptedResponse;
 import com.wultra.security.powerauth.crypto.lib.encryptor.model.EncryptorId;
 import com.wultra.security.powerauth.crypto.lib.encryptor.model.EncryptorScope;
@@ -28,11 +30,13 @@ import com.wultra.security.powerauth.lib.cmd.status.ResultStatusService;
 import com.wultra.security.powerauth.lib.cmd.steps.ChangePasswordStep;
 import com.wultra.security.powerauth.lib.cmd.steps.CreateTokenStep;
 import com.wultra.security.powerauth.lib.cmd.steps.GetStatusStep;
+import com.wultra.security.powerauth.lib.cmd.steps.PrepareActivationStep;
 import com.wultra.security.powerauth.lib.cmd.steps.context.StepContext;
 import com.wultra.security.powerauth.lib.cmd.steps.context.security.SimpleSecurityContext;
 import com.wultra.security.powerauth.lib.cmd.steps.model.ChangePasswordStepModel;
 import com.wultra.security.powerauth.lib.cmd.steps.model.CreateTokenStepModel;
 import com.wultra.security.powerauth.lib.cmd.steps.model.GetStatusStepModel;
+import com.wultra.security.powerauth.lib.cmd.steps.model.PrepareActivationStepModel;
 
 /**
  * CMD supplies the actual request bytes to these hooks. Avoid logging a guessed or rebuilt body.
@@ -42,6 +46,40 @@ import com.wultra.security.powerauth.lib.cmd.steps.model.GetStatusStepModel;
 final class EncryptedSteps {
     /** Restricts creation of the instrumented steps to the factory methods. */
     private EncryptedSteps() {}
+
+    /** Uses CMD for both activation layers, including key generation and response processing. */
+    static PrepareActivationStep activation(
+            PowerAuthHeaderFactory headers,
+            ResultStatusService store,
+            StepLoggerFactory logs,
+            HttpTrace.Bodies bodies) {
+        return new PrepareActivationStep(headers, store, logs) {
+            /** Restore a cached application-scoped temporary key before CMD requests a new one. */
+            @Override
+            protected void addEncryptedRequest(
+                    StepContext<PrepareActivationStepModel, EncryptedResponse> context)
+                    throws Exception {
+                CmdEvents.restore(
+                        context,
+                        context.getModel().getApplicationKey(),
+                        EncryptorScope.APPLICATION_SCOPE);
+                super.addEncryptedRequest(context);
+            }
+
+            /** Trace the original plaintext bytes only for an unmasked exchange. */
+            @Override
+            protected ClientEncryptor<EncryptedRequest, EncryptedResponse> decorateEncryptor(
+                    ClientEncryptor<EncryptedRequest, EncryptedResponse> encryptor) {
+                String label =
+                        switch (encryptor.getEncryptorId()) {
+                            case APPLICATION_SCOPE_GENERIC -> "Activation layer 1";
+                            case ACTIVATION_LAYER_2 -> "Activation layer 2";
+                            default -> throw new IllegalStateException("Unexpected activation layer");
+                        };
+                return TracingEncryptor.observe(encryptor, bodies, label);
+            }
+        };
+    }
 
     /** Creates a CMD activation status step with temporary key reuse and optional body tracing. */
     @SuppressWarnings(

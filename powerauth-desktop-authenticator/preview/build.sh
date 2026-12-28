@@ -40,7 +40,7 @@ jarfile=target/wultra-authenticator-preview.jar
 javac --release 21 -encoding UTF-8 -proc:none -classpath "$classes" -d "$classes" \
     "$src"/branding/*.java "$src"/core/*.java "$src"/diagnostics/BuildFeatures.java "$src"/diagnostics/Diagnostics.java "$src"/ui/*.java preview/Preview.java
 mkdir -p "$classes/META-INF"
-cp LICENSE.txt NOTICE.txt "$classes/META-INF/"
+cp ../LICENSE.txt "$classes/META-INF/"
 cp -R src/main/resources/i18n "$classes/"
 if [ -n "$branding" ] || [ -n "$distribution" ]; then
     libdir=target/lib

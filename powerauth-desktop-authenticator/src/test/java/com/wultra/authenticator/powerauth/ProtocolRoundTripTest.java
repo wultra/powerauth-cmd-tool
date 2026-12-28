@@ -184,7 +184,7 @@ final class ProtocolRoundTripTest {
     @EnumSource(
             value = SharedSecretAlgorithm.class,
             names = {"EC_P384_ML_L3", "EC_P384_ML_L5"})
-    void desktopRequestMatchesTheStockCmdActivationStep(SharedSecretAlgorithm suite)
+    void tracingPreservesTheCmdActivationRequest(SharedSecretAlgorithm suite)
             throws Exception {
         try (var service = new InMemoryKeyService(suite)) {
             keys = service;
@@ -193,9 +193,17 @@ final class ProtocolRoundTripTest {
                 var logs = new StepLoggerFactory(StepLoggerType.DISABLED);
                 ResultStatusService noStore = ignored -> fail("Unexpected CMD persistence");
                 var reference = new PrepareActivationStep(factory, noStore, logs);
-                var desktop = new ActivationStep(factory, noStore, logs, new HttpTrace.Bodies());
-                assertEquals(
-                        activationShape(reference, session), activationShape(desktop, session));
+                var expected = activationShape(reference, session);
+                Diagnostics.setEnabled(true);
+                try {
+                    Diagnostics.setUnmasked(true);
+                    var bodies = new HttpTrace.Bodies();
+                    assertEquals(BuildFeatures.DEBUG_ENABLED, bodies.enabled());
+                    var traced = EncryptedSteps.activation(factory, noStore, logs, bodies);
+                    assertEquals(expected, activationShape(traced, session));
+                } finally {
+                    Diagnostics.setEnabled(false);
+                }
             }
         }
     }

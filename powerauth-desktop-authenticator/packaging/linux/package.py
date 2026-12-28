@@ -70,7 +70,8 @@ def payload(stage, dest, links):
         shutil.copytree(stage / folder, dest / folder, symlinks=True,
                         ignore=shutil.ignore_patterns('._*', '.DS_Store'))
     notice = stage / 'THIRD-PARTY.md'
-    shutil.copy(notice if notice.exists() else HERE.parent.parent / 'THIRD-PARTY.md', dest)
+    if notice.is_file():
+        shutil.copy(notice, dest)
     # Packages must remain readable regardless of the packager's umask. Keep
     # relative JRE license links, but never include a link escaping the payload.
     dest.chmod(0o755)

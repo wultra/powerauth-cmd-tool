@@ -50,8 +50,8 @@ dest=$(cd "$dest" && pwd)
 mkdir "$dest/app" "$dest/examples"
 cp -R "$jar" "$libdir" "$dest/app/"
 cp -R "$runtime" "$dest/runtime"
-cp -R licenses "$dest/"
-cp THIRD-PARTY.md "$dest/"
+mkdir "$dest/licenses"
+cp ../LICENSE.txt packaging/runtime-libraries.tsv "$dest/licenses/"
 cp examples/authenticator.json "$dest/examples/"
 if [ -f "$temp/browser-link.html" ]; then cp "$temp/browser-link.html" "$dest/examples/"; fi
 # Keep checksum paths relative to the installed application, independent of the Maven build.
@@ -72,7 +72,9 @@ if [ "$platform" = windows ]; then
     LINK_SCHEME="$scheme" ./packaging/windows/build.sh "$dest"
     mkdir -p "$dest/launcher"
     cp packaging/windows/*.c packaging/windows/*.h packaging/windows/launcher.* packaging/windows/build.sh "$dest/launcher/"
-    cp packaging/windows/NSIS-COPYING.txt "$dest/licenses/"
+    if [ -n "${NSISDIR:-}" ] && [ -f "$NSISDIR/COPYING" ]; then
+        cp "$NSISDIR/COPYING" "$dest/licenses/NSIS-COPYING.txt"
+    fi
     cp "$temp/package-id" "$temp/publisher" "$dest/launcher/"
     run_tool BrandingTool --name > "$dest/launcher/display-name"
     printf '%s' "$scheme" > "$dest/launcher/link-scheme"

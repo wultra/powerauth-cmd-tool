@@ -18,7 +18,7 @@
 set -eu
 export LC_ALL=C
 lib=${1:-target/lib}
-inventory=licenses/runtime-libraries.tsv
+inventory=packaging/runtime-libraries.tsv
 resolved=target/wultra-classpath.txt
 fail() { echo "$*" >&2; exit 1; }
 

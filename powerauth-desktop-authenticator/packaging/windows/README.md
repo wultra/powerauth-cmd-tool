@@ -10,9 +10,9 @@ Uninstallation checks both the launcher path and the open command before deletin
 
 Use a POSIX build host with Maven, JDK 21, Clang, LLVM (`llvm-rc` and `lld-link`), Python 3.11 or later and NSIS 3.13 (`makensis`). Installer verification also uses `llvm-readobj` and `7z` on the build host. Use fresh staging and output paths. The executable contains a Unicode NSIS bootstrapper with an x64 launcher and x64 runtime. The launcher targets the Microsoft x64 ABI and calls Windows system libraries directly. It needs no Windows SDK, C runtime or MinGW installation.
 
-The launcher declares only the Win32 interfaces it calls in [win32.h](win32.h). When adding a Windows API, review the ABI declarations and import list in [build.sh](build.sh) together. The installer check verifies the architecture and exact imported DLL set. See the [dependency inventory](../../licenses/README.md) for the separate JNA native library.
+The launcher declares only the Win32 interfaces it calls in [win32.h](win32.h). When adding a Windows API, review the ABI declarations and import list in [build.sh](build.sh) together. The installer check verifies the architecture and exact imported DLL set. See [runtime dependency review](../../REVIEW.md#review-runtime-dependencies) for the separate JNA native library.
 
-Start in the CMD Tool repository root. Replace `/path/to/windows-x64-jre` with the directory of a Windows x64 Java 21 desktop runtime. Maven builds the library and desktop client together. Run the packaging commands from the module directory.
+Start in the CMD Tool repository root. Replace `/path/to/windows-x64-jre` with the directory of a Windows x64 Java 21 desktop runtime. Maven builds the library and desktop client together. Run the packaging commands from the module directory. Set `NSISDIR` to the NSIS directory containing `COPYING` before staging to include its license in the installer.
 
 ```sh
 mvn -pl powerauth-desktop-authenticator -am clean verify

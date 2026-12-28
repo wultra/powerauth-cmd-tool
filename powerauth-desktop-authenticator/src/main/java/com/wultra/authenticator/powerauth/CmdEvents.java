@@ -158,7 +158,7 @@ final class CmdEvents implements StepLogger {
     }
 
     /**
-     * CMD 2.2 performs the temporary key exchange during request preparation. Some failures escape
+     * CMD performs the temporary key exchange during request preparation. Some failures escape
      * without a callback, e.g. a missing HTTP status on a connection error. Preserve the original
      * exception and avoid duplicating a preceding server error.
      */

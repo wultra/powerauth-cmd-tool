@@ -1,0 +1,87 @@
+Runtime JAR	Project license choice or owner	SHA-256 or source
+bcprov-jdk18on-1.87.jar	MIT	12d2d3dd82a9ec15e92ec7c7943ee64f6097c6dc12c07e984f1693b77565b9aa
+commons-cli-1.11.0.jar	Apache-2.0	8f7f8605d68e15bf32db61ec94eac6fdafc51b1bdbe1e0e0802b57d23f387792
+commons-io-2.22.0.jar	Apache-2.0	2b9a7b1f726fb86216dbd2c8321eabe0221dbd5b1be81c18e1cb53811b104758
+commons-logging-1.3.6.jar	Apache-2.0	f8ead8943401081dea0aa824b5b1ba40a0e4ed297a572a0f02258150a0b62357
+jackson-annotations-2.21.jar	Apache-2.0	53ca085f4a150f703f49e1aabd935bd03b43e1ea3d55d135438292af22cef56b
+jackson-core-3.1.9.jar	Apache-2.0	dc6e0d853415795ada57874748af9bbe48ac20d402f8d327368569fa1732ddb6
+jackson-databind-3.1.9.jar	Apache-2.0	925583a256e5be730f9b58b86c76f63ab25f26e1a43ff52544de60418653a229
+jakarta.annotation-api-3.0.0.jar	EPL-2.0	b01f55552284cfb149411e64eabca75e942d26d2e1786b32914250e4330afaa2
+jakarta.validation-api-3.1.1.jar	Apache-2.0	63ce00156388c365f3ac1be71fcfaf114682fc0c452020b5df6e7ec236e142ab
+jna-5.17.0.jar	Apache-2.0	b3a9408e7c51e08ef0e3bfcc08f443f6ec0f6191ba8cd7c18d53d2b22e5bdbc0
+jna-platform-5.17.0.jar	Apache-2.0	b7e3d46c87bad2eb409b0e704916bcd81206168e357312dfddd0e253679cd9e0
+json-simple-1.1.1.jar	Apache-2.0	4e69696892b88b41c55d49ab2fdcc21eead92bf54acc588c0050596c3b75199c
+jspecify-1.0.1.jar	Apache-2.0	070d75f261fe4c5b8202508366715f7f2d4660f88c8ef7e6d3575e48c9683b66
+jul-to-slf4j-2.0.20.jar	MIT	062249d0677a0e08039120a2292a8db064c69d04282bf562af2e54c53ff06976
+logback-classic-1.5.38.jar	EPL-2.0	afb439c61fa287c9e1925523b13baab03617e724406a389d48b61c2c3e46b700
+logback-core-1.5.38.jar	EPL-2.0	a855a0fc97b1d06f4efb1c3bba5ebd0eb508d8b58e68e89e4bbc23a85135c883
+micrometer-commons-1.17.4.jar	Apache-2.0	1fc6d95259fce6c7a6add90aaf33a26761b8bc8f1207d5f3701b819ad32eb27b
+micrometer-observation-1.17.4.jar	Apache-2.0	fe8e64d39212ee41699d7878c1b5aababd97484891be6bbc4cb02c4da0d02851
+netty-buffer-4.2.22.Final.jar	Apache-2.0	b87a94d774976f7e72bc4b4487343b5cdef992ff92364407e5559466414e2777
+netty-codec-base-4.2.22.Final.jar	Apache-2.0	4104e942e8994741a591f2fc7b31dbbc93e005bd6cce04b66ef710f2a78221dd
+netty-codec-classes-quic-4.2.22.Final.jar	Apache-2.0	e735877f35129c0558e6e77c8bf95a0694c903cc7f24d38834a70eeddaaf25b5
+netty-codec-compression-4.2.22.Final.jar	Apache-2.0	ce2d244de344c5e15e9215f29db62f511373d12a363a5e625f518c45bf1ab321
+netty-codec-dns-4.2.22.Final.jar	Apache-2.0	892acbaa3b338a981a8897fe109417e382c53b6a682de65a478af181b6e5019e
+netty-codec-http-4.2.22.Final.jar	Apache-2.0	be008962f14c6f6f632c36912a4b39acbd82cb3821267dea23c32ce053ff5470
+netty-codec-http2-4.2.22.Final.jar	Apache-2.0	de49e603ac2151047bfce792d882320717d20ba4682bff120c657e7d6351fd72
+netty-codec-http3-4.2.22.Final.jar	Apache-2.0	1cc434a1ba856fd7f55ca612387ee80d85d86546ce07dea321ce7ca14b4ad1f3
+netty-codec-native-quic-4.2.22.Final-linux-aarch_64.jar	Apache-2.0	2d7e2731652c74a1e4fbab36e96912e1d5186f4c2f95048db010078d26af6c81
+netty-codec-native-quic-4.2.22.Final-linux-x86_64.jar	Apache-2.0	d3e7862596ab2d40040975ce6f1d13483d73e88a678755dd8665825556f33b69
+netty-codec-native-quic-4.2.22.Final-osx-aarch_64.jar	Apache-2.0	32dbe10223adf30a7b589340175ea78dfc77733fcb367385994498a6687f2ca9
+netty-codec-native-quic-4.2.22.Final-osx-x86_64.jar	Apache-2.0	ef36d72e1d5cc6d616079019f364fac2cba75f8f8d9b15abfe89079291fe7a22
+netty-codec-native-quic-4.2.22.Final-windows-x86_64.jar	Apache-2.0	082076770d890793251b0296830e1e5569f43e3b07a51de369eddcf9e5e50677
+netty-codec-socks-4.2.22.Final.jar	Apache-2.0	cdd3b4f4c282b863d02eea57f980dafcfcf6c94bea67bf6913122bb7cddf692b
+netty-common-4.2.22.Final.jar	Apache-2.0	89899df1c280adbc22199d1c3434275a76de449ca168dd4bb6c7d4c81305bf93
+netty-handler-4.2.22.Final.jar	Apache-2.0	e5c6bafaecba61ed79ef372d2d2b4e4a9615a7e0119f30b6d08338ca506f4b7a
+netty-handler-proxy-4.2.22.Final.jar	Apache-2.0	8516fa7406cae7d685c8600cfe42f0d23fe6e39cf98e2159844d497621128790
+netty-http-authenticator-1.5.jar	MIT	d7f213069bed5f7846694001c0f62a9bf65760470864e44364a45ba65246d738
+netty-resolver-4.2.22.Final.jar	Apache-2.0	669ac9e6f4ffbad845f43fdf91a9a0bfde7ae25b38c937de689d6f15b0f089c6
+netty-resolver-dns-4.2.22.Final.jar	Apache-2.0	74fdc42d0da477346d378211835cffdc226207c8218824261b6913665fddd4db
+netty-resolver-dns-classes-macos-4.2.22.Final.jar	Apache-2.0	5b1570b4175a4473350d5fc70d9e3d37bea5dbb521fb76ba631314d97cc02831
+netty-resolver-dns-native-macos-4.2.22.Final-osx-aarch_64.jar	Apache-2.0	9e6d832355ccdecdb14ab0506fbc4622482857f3c12063b1edf43886767edefb
+netty-resolver-dns-native-macos-4.2.22.Final-osx-x86_64.jar	Apache-2.0	878bf1c9f9e9f864ef01bcd1dbae24a6342ffe9aa2ac6f9290afd92b8b692f8d
+netty-transport-4.2.22.Final.jar	Apache-2.0	984bbce43cc44c5af00d74b67352d8876900460d7b9c1dde3e95325d0e57af44
+netty-transport-classes-epoll-4.2.22.Final.jar	Apache-2.0	dd96173a1dae02f6fad0f5341ca76034b728a8eb5c868e817fe854e5a4d3f8b1
+netty-transport-native-epoll-4.2.22.Final-linux-x86_64.jar	Apache-2.0	c1af1f0b7db1c735269c4eaf9762c9b2b93c41aa99ab8906abdcb0f5b08ccab9
+netty-transport-native-unix-common-4.2.22.Final.jar	Apache-2.0	f64e09f8641adaad8bddf9276b359e6574cb51d7f87221fa0f999cae879932bf
+nimbus-jose-jwt-10.9.1.jar	Apache-2.0	33152ea83ec50d22706fdaf3b07acbcd716f9a68edcabdd7c4d02843cbdcdcf6
+opentelemetry-api-1.62.0.jar	Apache-2.0	d58143928c049233653e6bf1282ff8a767ebdd5e6a82b3f336158c30e40b431d
+opentelemetry-common-1.62.0.jar	Apache-2.0	d6310bebde67d65c1519696728d8604005315ed08ab14071956fc0826fd71815
+opentelemetry-context-1.62.0.jar	Apache-2.0	8ec86c3609222b9b6307bf40154c1f1c288d1f18ada0155409e7797adbdbe517
+powerauth-java-cmd-lib-2.4.0-SNAPSHOT.jar	Wultra (first-party)	Maven
+powerauth-java-crypto-2.4.0-SNAPSHOT.jar	Wultra (first-party)	Maven
+powerauth-java-http-2.4.0-SNAPSHOT.jar	Wultra (first-party)	Maven
+powerauth-restful-model-2.4.0-SNAPSHOT.jar	Wultra (first-party)	Maven
+reactive-streams-1.0.4.jar	MIT-0	f75ca597789b3dac58f61857b9ac2e1034a68fa672db35055a8fb4509e325f28
+reactor-core-3.8.10.jar	Apache-2.0	91e6d978003faed4e0ecb7ffaf1bdb118fe3a5384a21164dc6d68d7fb5c78686
+reactor-netty-core-1.3.10.jar	Apache-2.0	3570cd16e7e55667967c1155cb41e39b1112db9e04589ca5e89194262a30fced
+reactor-netty-http-1.3.10.jar	Apache-2.0	1210db4d037b6afa142ec3253b8060fd2a87d54cc38a1c99db1e3d79a13b67af
+rest-client-base-2.4.0-SNAPSHOT.jar	Wultra (first-party)	Maven
+rest-model-base-2.4.0-SNAPSHOT.jar	Wultra (first-party)	Maven
+slf4j-api-2.0.20.jar	MIT	7e1446499b359675d8aabe6af2de86b85e72ae8a2a932c0b40d0e5ba57097439
+snakeyaml-2.6.jar	Apache-2.0	c8f7a98e7394adda02f6317249710e4d1b4c7a25aa8c7eace0c2eea52eb8bf85
+spring-aop-7.0.12.jar	Apache-2.0	1a0278668b6668ca949c942e840b981eb0db6516e7d6f6497ba2fc518be71d92
+spring-beans-7.0.12.jar	Apache-2.0	41941fd5b9c496ebfb7592bd6e03a127584efe705e5f596e43c1291c1240bbba
+spring-boot-4.1.4.jar	Apache-2.0	28c9bafe94e6d85199456a823627694769f99e265d15062a70a31434571e60c7
+spring-boot-autoconfigure-4.1.4.jar	Apache-2.0	5751040ef2575439da0e05cacc936535a89c507ce44c1b2b5fff06694db1dca8
+spring-boot-http-codec-4.1.4.jar	Apache-2.0	7475391563e2c95ac5aab91f37eb31225027646701fe16b4350a177f027c66d7
+spring-boot-jackson-4.1.4.jar	Apache-2.0	e13b04bcf0b292d9a873a1f9593edb88157ebadacc95c094daefada50a5032a1
+spring-boot-netty-4.1.4.jar	Apache-2.0	ef03061da283fc45ee51599c84f41ec46ba2fe498dea733eb6cbf8c25cb99290
+spring-boot-reactor-4.1.4.jar	Apache-2.0	dc8c1ed13bc3306a17c3372cf6517e1107ce5e59daa99e08a9b41480c2d6e87b
+spring-boot-reactor-netty-4.1.4.jar	Apache-2.0	16cd364678c69325d38ed0cae0bce21e697d817667293b27e097d289b26c4a11
+spring-boot-starter-4.1.4.jar	Apache-2.0	cc66c63e30934a47d32c5f0df437077f6139e8d17394f00c4822752ba927bf91
+spring-boot-starter-jackson-4.1.4.jar	Apache-2.0	dca49b515fdb59a25094a90e6ee5422394eb3df17017978a81127fd04690ac33
+spring-boot-starter-logging-4.1.4.jar	Apache-2.0	9260117518fa1ad3d280d8db83d12ff992e12e87d75d1d02f6ed6f546528b4ad
+spring-boot-starter-reactor-netty-4.1.4.jar	Apache-2.0	90d13927775fc60ec2290f0a70c3e29c02ac78faa374b5e174a97e584d7faf01
+spring-boot-starter-webflux-4.1.4.jar	Apache-2.0	0ce59a2f9b1241e00fd623bc58d1fe9443e3b9d8aadb42123a8abd45b5c1dfef
+spring-boot-web-server-4.1.4.jar	Apache-2.0	4110c08806f28cd6b72895899300f44edea8527f5cd06a67423d861522511111
+spring-boot-webflux-4.1.4.jar	Apache-2.0	14195ee3317f3ec222b76ffc853eb2af05615b20ae94318865dc13ed27c7ac78
+spring-context-7.0.12.jar	Apache-2.0	5697d1ce7fbe6b8477a634dc823152c585982e9e89ee5b42092781d4456437dd
+spring-core-7.0.12.jar	Apache-2.0	b3e8b293e671feac44cafc19453efc3ddc67d2f69ac98a2a4345f2c573d8e2ec
+spring-expression-7.0.12.jar	Apache-2.0	a267c8e919147b561d3fcfa9a8ba8cf2a155ac8e0516b9580788c5a57263c5ac
+spring-security-core-7.1.4.jar	Apache-2.0	b78d4d1c5906cc75f28c1cb3a6c8244b65874222a677e0720f29276cafde2e2e
+spring-security-crypto-7.1.4.jar	Apache-2.0	0927882aadae5056721a56f260a460598883c150b29aaf4172ddd367170f18d3
+spring-security-oauth2-core-7.1.4.jar	Apache-2.0	79ff7a7148c2fd0b0cafab6ca9e076fdbfa1dac4f432a9c3fe1a9eff0f699f9b
+spring-security-oauth2-jose-7.1.4.jar	Apache-2.0	e9d532470d1ac2cd17aafad7721323b810d844dc5f93117a98b159c34f9725bf
+spring-web-7.0.12.jar	Apache-2.0	9515099502f25beae577ccb1dc59cb52e98ad728679d5a403c63b6f735a7085a
+spring-webflux-7.0.12.jar	Apache-2.0	324377f23f412bd4cef2c7bcb2d56eb6966a901373c4020b4e20b28f2234473a
