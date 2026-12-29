@@ -1,0 +1,57 @@
+#!/bin/bash
+# PowerAuth Desktop Authenticator
+# Copyright 2026 Wultra s.r.o.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+# http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+# Keep the URI out of the JVM's command line and of every external helper's arguments.
+set +x
+set -eu
+launcher=$(readlink -f -- "$0")
+root=$(dirname -- "$launcher")
+java="$root/runtime/bin/java"
+jar="$root/app/wultra-authenticator.jar"
+if [[ ! -x $java || ! -r $jar ]]; then
+    echo "Extract the complete archive to a directory that allows executables." >&2
+    exit 1
+fi
+unset JAVA_TOOL_OPTIONS JDK_JAVA_OPTIONS _JAVA_OPTIONS
+scheme=$(<"$root/launcher/link-scheme")
+links=false
+if [[ -n $scheme ]]; then links=true; fi
+command=("$java" "-Dwultra.browserLinks=$links" -jar "$jar")
+
+# The desktop may supply no URI for a regular menu launch. For an open event accept
+# only the packaged custom scheme. Java validates the operation and OTP fields.
+valid_link() {
+    local LC_ALL=C
+    [[ -n $scheme && ${#1} -le 1024 ]] || return 1
+    shopt -s nocasematch
+    [[ $1 =~ ^[a-z][a-z0-9.-]*://operation/?\?[a-zA-Z0-9._~=\&-]+$ && $1 == "$scheme"://* ]]
+}
+if [[ ${1:-} == --desktop ]]; then
+    shift
+    if (( $# )); then
+        [[ $# == 1 ]] && valid_link "$1" || exit 2
+        # The writer is a Bash built-in. exec replaces the short-lived URL handler
+        # even when this invocation becomes the main application process.
+        exec "${command[@]}" --browser-link-stdin < <(builtin printf '%s' "$1")
+    fi
+fi
+# A raw link is never a CLI parameter. The desktop entry must use --desktop.
+for arg in "$@"; do
+    case "$arg" in
+        --desktop|--browser-link-stdin|*://*) exit 2 ;;
+    esac
+done
+exec "${command[@]}" "$@"

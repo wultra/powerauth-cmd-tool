@@ -59,7 +59,9 @@ import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
 
 /**
- * Abstract step with common parts used in activations steps
+ * Builds the two encrypted activation layers and processes the server response.
+ *
+ * @param <M> Request model for the activation method
  *
  * @author Lukas Lukovsky, lukas.lukovsky@wultra.com
  * @author Roman Strobl, roman.strobl@wultra.com
@@ -288,7 +290,19 @@ public abstract class AbstractActivationStep<M extends ActivationData> extends A
     }
 
     /**
-     * Prepares ECIES encryptors and encrypts request data.
+     * Allows an embedding client to wrap each activation layer's encryptor once per request.
+     * The same instance encrypts the request and decrypts the corresponding response.
+     *
+     * @param encryptor Encryptor for the layer identified by {@link ClientEncryptor#getEncryptorId()}
+     * @return The original encryptor or a wrapper that delegates to it
+     */
+    protected ClientEncryptor<EncryptedRequest, EncryptedResponse> decorateEncryptor(
+            ClientEncryptor<EncryptedRequest, EncryptedResponse> encryptor) {
+        return encryptor;
+    }
+
+    /**
+     * Prepares both activation encryptors and encrypts the request data.
      * The encrypted request is then added to the request context of this step.
      *
      * @param stepContext Step context
@@ -332,8 +346,8 @@ public abstract class AbstractActivationStep<M extends ActivationData> extends A
                         new ClientEciesSecrets(encryptionPublicKey, model.getApplicationSecret())
                 );
                 securityContext = ActivationSecurityContext.builder()
-                        .encryptorL1(encryptorL1)
-                        .encryptorL2(encryptorL2)
+                        .encryptorL1(decorateEncryptor(encryptorL1))
+                        .encryptorL2(decorateEncryptor(encryptorL2))
                         .ecDeviceKeyPair(deviceKeyPair)
                         .sharedSecretAlgorithm(sharedSecretAlgorithm)
                         .build();
@@ -406,8 +420,8 @@ public abstract class AbstractActivationStep<M extends ActivationData> extends A
                     default -> throw new IllegalStateException("Unsupported shared secret algorithm: " + model.getSharedSecretAlgorithm());
                 }
                 securityContext = ActivationSecurityContext.builder()
-                        .encryptorL1(encryptorL1)
-                        .encryptorL2(encryptorL2)
+                        .encryptorL1(decorateEncryptor(encryptorL1))
+                        .encryptorL2(decorateEncryptor(encryptorL2))
                         .ecDeviceKeyPair(ecDeviceKeyPair)
                         .pqcDeviceKeyPair(pqcDeviceKeyPair)
                         .sharedSecretAlgorithm(sharedSecretAlgorithm)
@@ -454,7 +468,7 @@ public abstract class AbstractActivationStep<M extends ActivationData> extends A
         }
 
         // Encrypt request in application scope with sharedInfo1 = /pa/activation
-        final EncryptedRequest encryptedRequestL2 = SecurityUtil.encryptObject(encryptorL2, requestL2Object);
+        final EncryptedRequest encryptedRequestL2 = SecurityUtil.encryptObject(securityContext.getEncryptorL2(), requestL2Object);
 
         // Prepare activation layer 1 request which is decryptable on intermediate server
         final Object requestL1 = prepareLayer1Request(stepContext, encryptedRequestL2);
@@ -468,7 +482,7 @@ public abstract class AbstractActivationStep<M extends ActivationData> extends A
         );
 
         // Encrypt the layer 1 request in application scope with sharedInfo1 = /pa/generic/application
-        final EncryptedRequest encryptedRequestL1 = SecurityUtil.encryptObject(encryptorL1, requestL1);
+        final EncryptedRequest encryptedRequestL1 = SecurityUtil.encryptObject(securityContext.getEncryptorL1(), requestL1);
 
         stepContext.getRequestContext().setRequestObject(encryptedRequestL1);
     }
