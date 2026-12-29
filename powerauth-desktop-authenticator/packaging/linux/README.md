@@ -16,7 +16,7 @@ sudo apt install ./Wultra-Authenticator-Linux-amd64.deb
 sudo dnf install ./Wultra-Authenticator-Linux-x86_64.rpm
 ```
 
-Open **Wultra Authenticator** from the desktop menu or run `wultra-authenticator` as your regular user. Choose your usual deployment profile. Use the same user account to access an existing registration. For storage requirements see [Linux desktop](../../README.md#linux-desktop).
+Open **Wultra Authenticator** from the desktop menu or run `wultra-authenticator` as your regular user. Choose your usual deployment profile. Use the same user account to access an existing registration. For storage requirements see [Linux desktop](../../Activation-Data-Storage.md#linux-desktop).
 
 ## Test and remove
 

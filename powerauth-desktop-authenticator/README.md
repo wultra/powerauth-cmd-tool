@@ -141,24 +141,9 @@ Use the [customer build guide](BRANDING.md#build-and-package) for package identi
 
 ## Activation storage
 
-If a local write fails, closing the app retries the save without repeating a server request. If the retry fails, choose **Keep open**, restore storage access and select **Refresh**. **Quit without saving** can lose the activation or the latest password change.
+The app encrypts each profile’s `activation.bin` with AES-256-GCM and never stores your PIN or password. It uses hardware-backed key protection when available. An amber triangle beside the environment indicates OS fallback.
 
-The app encrypts `activation.bin`, including the possession token for polling, using AES-GCM with a random 256-bit key. At setup it tests hardware protection first, then an independent OS-protected key if needed. An amber triangle beside the environment indicates OS fallback. Setup stops if both providers fail.
-
-| Platform | Preferred protection | OS fallback | Default data directory |
-| --- | --- | --- | --- |
-| macOS | Secure Enclave P-256 | Login Keychain | `~/Library/Application Support/Wultra Authenticator/` |
-| Windows | TPM RSA-2048, OAEP-SHA256 | Current-user DPAPI | `%LOCALAPPDATA%\Wultra Authenticator\` |
-| Linux | TPM 2.0 sealing | Desktop Secret Service | `$XDG_DATA_HOME/wultra-authenticator/` |
-
-Each storage namespace separates records by both service URLs, SDK configuration and algorithm. Keep the namespace stable across upgrades. Reopening a record requires its original key. Restore provider access if it fails. Switching providers requires new registration. A bare JAR or ad hoc macOS build may use the login Keychain even on supported hardware.
-
-### Linux desktop
-
-Run as the signed-in desktop user. The default data root is `~/.local/share` when `XDG_DATA_HOME` is unset or relative.
-
-- TPM support requires `tpm2-tools` in `/usr/bin`, access to `/dev/tpmrm0`, an ECC storage primary and an owner hierarchy usable without a password. File permissions control access to the sealed record on that device. Clearing the TPM may invalidate it.
-- Fallback requires `/usr/bin/secret-tool` (`libsecret-tools` on Debian or Ubuntu) and an unlocked, persistent Secret Service collection on the session bus. Verify that the desktop keyring encrypts its storage.
+See [Activation data storage](Activation-Data-Storage.md) for platform requirements, key protection and what happens when you remove an activation or uninstall the app.
 
 ## Package the app
 

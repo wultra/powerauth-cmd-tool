@@ -80,7 +80,7 @@ java -cp target/wultra-authenticator.jar packaging/CheckStorage.java --native
 | --- | --- |
 | macOS | Compile the mock notification test below. Test Keychain access groups, native alerts and Dock badges in the signed bundle |
 | Windows | Run `cc -std=c17 packaging/windows/link_test.c -o target/link-test && ./target/link-test` on a build host with a C compiler, then the [installer tests](packaging/windows/README.md) |
-| Linux | Run `./packaging/linux/test.sh` and the [package tests](packaging/linux/README.md). Check TPM and Secret Service access in the [desktop session](README.md#linux-desktop) |
+| Linux | Run `./packaging/linux/test.sh` and the [package tests](packaging/linux/README.md). Check TPM and Secret Service access in the [desktop session](Activation-Data-Storage.md#linux-desktop) |
 
 ```sh
 xcrun clang -Wall -Werror -fobjc-arc -mmacosx-version-min=11.0 \
